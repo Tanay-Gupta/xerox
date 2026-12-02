@@ -27,6 +27,11 @@ export function refreshStudioStatus({ force = false } = {}) {
   return inflight;
 }
 
+/** Read the latest status without subscribing (no re-render). */
+export function getStudioSnapshot() {
+  return snapshot;
+}
+
 export function useStudioStatus() {
   const [state, setState] = useState(snapshot);
   useEffect(() => {

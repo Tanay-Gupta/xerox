@@ -19,7 +19,7 @@ export default function Footer() {
             </div>
             <p style={{ margin: '0', maxWidth: '340px', fontSize: '0.95rem' }}>Send me something. I'll print it on my tiny cat printer and put it on my wall.</p>
           </div>
-  
+
           <div className="footer-links">
             <strong style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', textTransform: 'uppercase' }}>Explore</strong>
             <Link href="/" className="footer-link-btn">Home</Link>
@@ -27,7 +27,7 @@ export default function Footer() {
             <Link href="/wall" className="footer-link-btn">The Wall</Link>
             <Link href="/about" className="footer-link-btn">About</Link>
           </div>
-  
+
           <div>
             <strong style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>Studio Stats</strong>
             <div className="mono" style={{ fontSize: '0.86rem', marginBottom: '6px' }}>
@@ -38,11 +38,11 @@ export default function Footer() {
             </div>
           </div>
         </div>
-  
+
         <div className="footer-bottom">
           <span>Made with a little help from a cat.</span>
           <span className="footer-signature">
-            Built &amp; taped up by <span className="hand-note footer-sign-name">Tanay Gupta</span> · Bangalore
+            Built &amp; taped up by <span className="hand-note footer-sign-name">Tanay Gupta</span> · Earth
           </span>
         </div>
       </div>

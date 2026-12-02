@@ -1,13 +1,29 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useToast } from '@/components/ToastProvider';
 import { STUDIO_HTML, SUBMIT_MODAL_HTML } from '@/lib/studio-markup';
 import { mountStudio } from '@/lib/studio-engine';
-import { refreshStudioStatus, useStudioStatus } from '@/lib/studio-status';
+import { getStudioSnapshot, refreshStudioStatus } from '@/lib/studio-status';
 
 const VALID_MODES = ['photo', 'quote', 'poem', 'doodle', 'template'];
+
+/*
+ * IMPORTANT: React 19 re-applies `dangerouslySetInnerHTML` whenever it receives a
+ * NEW `{ __html }` object, even if the string is identical. If that happens after
+ * mountStudio() has bound its listeners, React silently replaces the whole studio
+ * DOM: the preview goes blank and every button stops working.
+ *
+ * So the markup object is created once at module level, and the host element is a
+ * memoised component that never re-renders. React renders it once (SSR/hydration)
+ * and after that the studio DOM belongs only to the engine.
+ */
+const STUDIO_MARKUP = { __html: STUDIO_HTML };
+
+const StudioHost = memo(function StudioHost({ hostRef }) {
+  return <div ref={hostRef} dangerouslySetInnerHTML={STUDIO_MARKUP} suppressHydrationWarning />;
+});
 
 /**
  * Print Creation Studio — renders the exact markup from the original index.html
@@ -19,10 +35,6 @@ export default function StudioClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { showToast } = useToast();
-  const statusState = useStudioStatus();
-
-  const statusRef = useRef(statusState);
-  statusRef.current = statusState;
   const toastRef = useRef(showToast);
   toastRef.current = showToast;
 
@@ -47,7 +59,7 @@ export default function StudioClient() {
       initialMode,
       surprise: surpriseParam,
       showToast: (msg) => toastRef.current(msg),
-      isNapping: () => statusRef.current?.status?.available === false,
+      isNapping: () => getStudioSnapshot().status?.available === false,
       onSubmitted: () => refreshStudioStatus({ force: true }),
       goToWall: () => router.push('/wall')
     });
@@ -76,7 +88,7 @@ export default function StudioClient() {
 
   return (
     <section id="view-studio" className="view-section" aria-label="Print Creation Studio">
-      <div ref={rootRef} dangerouslySetInnerHTML={{ __html: STUDIO_HTML }} suppressHydrationWarning />
+      <StudioHost hostRef={rootRef} />
     </section>
   );
 }

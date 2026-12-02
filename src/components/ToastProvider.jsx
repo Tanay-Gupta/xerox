@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 
 const ToastContext = createContext({ showToast: () => {} });
 
@@ -17,8 +17,11 @@ export function ToastProvider({ children }) {
     timer.current = setTimeout(() => setVisible(false), durationMs);
   }, []);
 
+  // Stable context value: showing a toast must not re-render every consumer
+  const value = useMemo(() => ({ showToast }), [showToast]);
+
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={value}>
       {children}
       <div className={`toast${visible ? ' show' : ''}`} id="toast" role="status" aria-live="polite">
         {message}
