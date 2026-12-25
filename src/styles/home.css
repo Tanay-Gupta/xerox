@@ -38,9 +38,9 @@
 .slip-foot { display: block; margin-top: .85cqw; padding-top: .5cqw; border-top: 1px solid rgb(38 33 30 / .55); font-size: .66cqw; font-weight: 500; }
 .feed { position: absolute; left: var(--slot-l); right: var(--slot-r); bottom: var(--slot-b); height: 38%; overflow: hidden; display: flex; align-items: flex-end; padding-inline: .1cqw; }
 .feed .slip::after { content: ''; position: absolute; inset: auto 0 0; height: 1.3cqw; background: linear-gradient(transparent, rgb(80 55 35 / .16)); }
-/* Its shadow on the wall behind, cut around the ear */
+/* Its shadow on the wall. Solid, in the exact colour of the cat's own shadow, so the two merge like real ones. */
 .feed-shade { position: absolute; left: 74%; width: 13.8%; bottom: 37%; height: 44%; overflow: hidden; }
-.feed-shade .slip { position: absolute; left: .9cqw; bottom: 0; width: 12.2cqw; background: rgb(96 66 44 / .3); color: transparent; box-shadow: 0 0 1cqw .4cqw rgb(96 66 44 / .3); }
+.feed-shade .slip { position: absolute; left: .9cqw; bottom: 0; width: 12.2cqw; background: #9e958e; color: transparent; filter: blur(.32cqw); }
 .feed-shade .slip:empty { display: none; }
 .feed-shade .slip-foot { border-color: transparent; }
 
@@ -98,7 +98,7 @@
   .feed .slip::after { height: 3cqw; }
   .room-cat { left: 11.111%; top: 56.731%; width: 77.778%; height: 22.115%; }
   .feed-shade { left: 54%; width: 32%; bottom: 27.5%; height: 32%; }
-  .feed-shade .slip { left: 2.4cqw; width: 28.2cqw; box-shadow: 0 0 2.4cqw 1cqw rgb(96 66 44 / .3); }
+  .feed-shade .slip { left: 2.4cqw; width: 28.2cqw; background: #a3998f; filter: blur(.8cqw); }
   .taped { width: 25%; padding: 2.3cqw 1.6cqw 1.2cqw; font-size: 2.3cqw; }
   .taped .tape { width: 10cqw; height: 3.4cqw; margin-left: -5cqw; top: -1.8cqw; }
   .spot-0 { left: 8.6%; top: 47.6%; }
