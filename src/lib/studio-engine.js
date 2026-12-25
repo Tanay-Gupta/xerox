@@ -1,60 +1,55 @@
 /* eslint-disable */
 /**
- * Pawprint Club — Print Creation Studio engine.
+ * The print studio: draws the thermal preview, runs the doodle pad and sends prints.
  *
- * This is a faithful port of the studio logic from the original single-file
- * index.html (sections 2, 3, 4, 6, 7, 8, 10, 11) so the Next.js studio looks and
- * behaves exactly like the prototype: same markup, same thermal renderer (now 2-bit / 4-shade),
- * same doodle tools, same submit modal. The only change is that the mock
- * PrintClubAPI calls are replaced by the real FastAPI client in src/lib/api.js.
- *
- * mountStudio() binds to the DOM produced by studio-markup.js and returns
- * { destroy, switchMode } — destroy() removes window/document listeners and timers.
+ * mountStudio() binds to the DOM from studio-markup.js and returns { destroy, switchMode }.
+ * destroy() removes window/document listeners and timers.
  */
 import * as api from '@/lib/api';
 
 export function mountStudio(opts = {}) {
     const cleanups = [];
+    let destroyed = false;
     const on = (target, type, fn, options) => {
       target.addEventListener(type, fn, options);
       cleanups.push(() => target.removeEventListener(type, fn, options));
     };
 
     const SAMPLE_PHOTOS = [
-      { id: 'sample-cat', label: 'Sunny Cat', src: '/samples/sunny-cat.jpg' },
-      { id: 'sample-cafe', label: 'Cafe Table', src: '/samples/cafe-table.jpg' },
-      { id: 'sample-bike', label: 'Brick Bike', src: '/samples/brick-bike.jpg' }
+      { src: '/samples/sunny-cat.jpg', caption: 'afternoon sunbeam!' },
+      { src: '/samples/cafe-table.jpg', caption: 'table for one' },
+      { src: '/samples/brick-bike.jpg', caption: 'left her here in 2019' }
     ];
 
     /* =========================================================================
        2. STUDIO PRESETS & TEMPLATES
     ========================================================================= */
     const QUOTE_PRESETS = [
-      { label: 'Hydrate + Cat', text: 'Drink some water, stretch your shoulders, and pet the next cat you see.', author: '— a friendly stranger' },
-      { label: 'Weird is Good', text: 'Make something weird today. The internet has enough normal things already.', author: '— pawprint club' },
-      { label: 'Tiny Reminder', text: 'Small things still count. A tiny poem, a blurry photo, a two-minute doodle.', author: '— studio wall' },
-      { label: 'Midnight Thought', text: 'Do cats think we are just very tall, clumsy roommates who open cans?', author: '— 2:14 AM brain' },
-      { label: 'Good Luck', text: 'May your coffee stay warm and your Wi-Fi never drop during a good song.', author: '— wishing you well' }
+      { label: 'Drink water', text: 'Drink some water, stretch your shoulders, and pet the next cat you see.', author: '— a friendly stranger' },
+      { label: 'Be weird', text: 'Make something weird today. The internet has enough normal things already.', author: '— pawprint club' },
+      { label: 'Small things', text: 'Small things still count. A tiny poem, a blurry photo, a two-minute doodle.', author: '— studio wall' },
+      { label: '2 AM thought', text: 'Do cats think we are just very tall, clumsy roommates who open cans?', author: '— 2:14 AM brain' },
+      { label: 'Good luck', text: 'May your coffee stay warm and your Wi-Fi never drop during a good song.', author: '— wishing you well' }
     ];
 
     const POEM_PRESETS = [
       {
-        label: 'Small Receipt',
+        label: 'Small receipt',
         title: 'Small Receipt for Today',
         body: 'A warm mug on the desk,\na cloud shaped like a loaf,\none small cat asleep on the rug—\nnothing urgent,\neverything enough.'
       },
       {
-        label: 'Rainy Bus',
+        label: 'Rainy bus',
         title: 'Window Seat #4',
         body: 'Streetlights blur to neon stripes,\nraindrops race down cold glass,\nsomewhere a tiny printer whirs,\nkeeping a quiet hello.'
       },
       {
-        label: 'Paper Cat',
+        label: 'Paper cat',
         title: '58 Millimeters',
         body: 'No colour ink, just tiny heat,\nblack dots dancing on white sheet.\nTaped beside a stranger\'s sky,\ntwo small worlds saying hi.'
       },
       {
-        label: 'Midnight Snack',
+        label: 'Midnight snack',
         title: 'Kitchen Light',
         body: 'Cold floor under sleepy feet,\nthe fridge hums a soft bassline.\nHalf a tangerine at midnight\ntastes like summer.'
       }
@@ -64,7 +59,6 @@ export function mountStudio(opts = {}) {
       {
         id: 'wish-i-said',
         name: 'Things I wish I said',
-        badge: 'CONFESSION',
         heading: 'THINGS I WISH I SAID',
         body: 'Your laugh made that whole awkward Tuesday actually worth it. I hope you are doing great out there.',
         signoff: '— unsent until now'
@@ -72,7 +66,6 @@ export function mountStudio(opts = {}) {
       {
         id: 'little-reminder',
         name: 'A little reminder',
-        badge: 'NOTE',
         heading: 'A LITTLE REMINDER',
         body: 'You do not have to finish everything today. Close three browser tabs and go look at a tree for 30 seconds.',
         signoff: 'PINNED FOR YOU'
@@ -80,7 +73,6 @@ export function mountStudio(opts = {}) {
       {
         id: 'todays-thought',
         name: "Today's thought",
-        badge: 'THOUGHT',
         heading: "TODAY'S THOUGHT",
         body: 'Pigeons walk like they have very important errands to run and honestly I respect the commitment.',
         signoff: 'FILED UNDER: OBSERVATIONS'
@@ -88,31 +80,27 @@ export function mountStudio(opts = {}) {
       {
         id: 'tiny-love-letter',
         name: 'Tiny love letter',
-        badge: 'LETTER',
         heading: 'TINY LOVE LETTER',
         body: 'To whoever reads this on the wall: I hope something unexpectedly lovely happens to you before Friday.',
         signoff: 'xoxo, the internet'
       },
       {
         id: 'internet-wisdom',
-        name: 'Random internet wisdom',
-        badge: 'WISDOM',
+        name: 'Internet wisdom',
         heading: 'RANDOM INTERNET WISDOM',
         body: 'Never trust a recipe that claims onions caramelize in five minutes. Good things take slow heat.',
         signoff: 'CERTIFIED FACT'
       },
       {
         id: 'cat-society',
-        name: 'Cat appreciation society',
-        badge: 'CLUB CARD',
+        name: 'Cat society card',
         heading: 'CAT APPRECIATION SOCIETY',
         body: 'This certifies that the bearer solemnly swears to whisper "pspsps" to every neighborhood cat.',
         signoff: 'STAMPED WITH PAW'
       },
       {
         id: 'postcard-nowhere',
-        name: 'A postcard from nowhere',
-        badge: 'POSTCARD',
+        name: 'Postcard from nowhere',
         heading: 'POSTCARD FROM NOWHERE',
         body: 'Wish you were here! The skies are pixelated, the snacks are crunchy, and the cat is supervising.',
         signoff: 'POSTMARK: THE CLOUD'
@@ -120,7 +108,6 @@ export function mountStudio(opts = {}) {
       {
         id: 'for-a-stranger',
         name: 'Something for a stranger',
-        badge: 'HELLO',
         heading: 'SOMETHING FOR A STRANGER',
         body: 'Hi from another time zone! I am currently listening to rain and wondering what is outside your window.',
         signoff: '— passing through'
@@ -128,19 +115,15 @@ export function mountStudio(opts = {}) {
     ];
 
     /* =========================================================================
-    /* =========================================================================
        3. APPLICATION STATE
     ========================================================================= */
     const state = {
-      view: 'home',
       studioMode: 'photo',
       previewStyle: 'thermal', // 'thermal' | 'polaroid'
       paperWidthPx: 800,       // 800 (58mm) | 1200 (80mm), 2-bit WebP export
-      wallFilter: 'all',
 
       // Photo mode state
       photoImg: null,
-      photoSampleIdx: 0,
       photoCaption: 'afternoon sunbeam!',
       photoFrameColor: '#FFFFFF',
       photoRotate: 0,
@@ -175,7 +158,6 @@ export function mountStudio(opts = {}) {
       templateSignoff: CREATIVE_TEMPLATES[1].signoff
     };
 
-    /* =========================================================================
     /* =========================================================================
        4. DOM HELPERS & TOAST
     ========================================================================= */
@@ -293,7 +275,6 @@ export function mountStudio(opts = {}) {
       }
     }
 
-    /* =========================================================================
     /* =========================================================================
        6. THERMAL DITHERING & LIVE PREVIEW RENDERER
     ========================================================================= */
@@ -490,7 +471,9 @@ export function mountStudio(opts = {}) {
       ctx.textAlign = 'left';
       ctx.fillText('PAWPRINT CLUB · 2-BIT', edge, y + footPx + Math.round(7 * S));
       ctx.textAlign = 'right';
-      const today = new Date().toISOString().slice(0, 10);
+      // Local date. toISOString() is UTC and prints yesterday's date in the small hours in India
+      const now = new Date();
+      const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
       ctx.fillText(today + ' · ' + (is58 ? '58MM' : '80MM'), W - edge, y + footPx + Math.round(7 * S));
       ctx.restore();
     }
@@ -514,24 +497,23 @@ export function mountStudio(opts = {}) {
       }
       const thermalCanvas = $('#thermalPreviewCanvas');
       const creativeCanvas = $('#creativePreviewCanvas');
-      const thermalWrap = $('#thermalPaperWrap');
       const creativeCard = $('#creativePolaroidCard');
       const W = state.paperWidthPx;
       const S = W / 384; // scale factor: all typography, borders, padding & dividers scale with W
 
-      $('#printerDimBadge').textContent = W === 1200 ? '80mm · 2-bit' : '58mm · 2-bit';
-      thermalWrap.classList.toggle('wide-80mm', W === 1200);
 
       // Show/hide creative vs thermal preview
       const showCreative = state.previewStyle === 'polaroid';
-      thermalWrap.style.display = showCreative ? 'none' : 'block';
+      $('.paper-stage').classList.toggle('is-colour', showCreative);
+      $('.paper-stage').classList.toggle('is-wide', W === 1200);
       creativeCard.style.display = showCreative ? 'block' : 'none';
+      $('#framePicker').hidden = !(showCreative && state.studioMode === 'photo');
 
       const ctx = thermalCanvas.getContext('2d', { willReadFrequently: true });
       const pad = Math.round(W * 0.06);
       const innerW = W - pad * 2;
       const footerSpace = Math.round(46 * S);
-      let a11yLabel = 'Monochrome thermal print preview';
+      let a11yLabel = 'Print preview';
 
       if (state.studioMode === 'photo') {
         const photoSize = innerW;
@@ -570,7 +552,7 @@ export function mountStudio(opts = {}) {
 
         drawThermalFooter(ctx, W, H - footerSpace + 6 * S);
         enforceTrue2Bit(ctx, W, H);
-        a11yLabel = 'Thermal photo print preview' + (state.photoCaption.trim() ? ' captioned: ' + state.photoCaption.trim() : '');
+        a11yLabel = 'Photo print preview' + (state.photoCaption.trim() ? ', captioned ' + state.photoCaption.trim() : '');
 
         // Also update Creative Polaroid Preview
         creativeCanvas.width = 384;
@@ -588,7 +570,7 @@ export function mountStudio(opts = {}) {
           hand: '700 ' + fontSize + 'px "Caveat", cursive'
         };
         ctx.font = fontMap[state.quoteFont];
-        const lines = wrapCanvasLines(ctx, state.quoteText.trim() || 'Your tiny words appear here...', innerW - 16 * S);
+        const lines = wrapCanvasLines(ctx, state.quoteText.trim() || 'Your words go here', innerW - 16 * S);
         const lineH = Math.round(fontSize * 1.42);
         const topSpace = Math.round((state.quoteStamp === 'none' ? 36 : 74) * S);
         const author = state.quoteAuthor.trim();
@@ -632,13 +614,13 @@ export function mountStudio(opts = {}) {
 
         drawThermalFooter(ctx, W, H - footerSpace + 6 * S);
         enforceTrue2Bit(ctx, W, H);
-        a11yLabel = 'Thermal quote print preview: ' + (state.quoteText.trim() || 'empty');
-        mirrorThermalToPolaroidCard(thermalCanvas, creativeCanvas, creativeCard, 'Quote Card');
+        a11yLabel = 'Print preview: ' + (state.quoteText.trim() || 'empty');
+        mirrorThermalToPolaroidCard(thermalCanvas, creativeCanvas, creativeCard, 'a few words');
       } else if (state.studioMode === 'poem') {
         const fontSize = Math.round(W * 0.046);
         const lineH = Math.round(fontSize * 1.5);
         ctx.font = '500 ' + fontSize + 'px Georgia, serif';
-        const lines = wrapCanvasLines(ctx, state.poemBody.trim() ? state.poemBody : 'Write a tiny poem...', innerW - 18 * S);
+        const lines = wrapCanvasLines(ctx, state.poemBody.trim() ? state.poemBody : 'Your poem goes here', innerW - 18 * S);
         const bodyTop = Math.round(112 * S);
         const H = Math.max(Math.round(330 * S), bodyTop + (lines.length - 1) * lineH + 24 * S + footerSpace);
 
@@ -664,15 +646,15 @@ export function mountStudio(opts = {}) {
 
         drawThermalFooter(ctx, W, H - footerSpace + 6 * S);
         enforceTrue2Bit(ctx, W, H);
-        a11yLabel = 'Thermal poem print preview titled ' + title;
-        mirrorThermalToPolaroidCard(thermalCanvas, creativeCanvas, creativeCard, state.poemTitle || 'Tiny Poem');
+        a11yLabel = 'Poem print preview, titled ' + title;
+        mirrorThermalToPolaroidCard(thermalCanvas, creativeCanvas, creativeCard, state.poemTitle || 'a tiny poem');
       } else if (state.studioMode === 'doodle') {
         const doodleSrc = $('#doodleCanvas');
         const boxSize = innerW;
         const capPx = Math.round(W * 0.06);
         const capLineH = Math.round(capPx * 1.1);
         ctx.font = '700 ' + capPx + 'px "Caveat", cursive';
-        const capText = state.doodleCaption.trim() || 'hand-drawn for the wall';
+        const capText = state.doodleCaption.trim() || 'drawn by hand';
         const capLines = clampLines(ctx, wrapCanvasLines(ctx, capText, innerW - 10 * S), 2, innerW - 10 * S);
         const H = Math.round(pad + boxSize + 18 * S + capLines.length * capLineH + footerSpace + 6 * S);
         thermalCanvas.width = W;
@@ -695,15 +677,15 @@ export function mountStudio(opts = {}) {
 
         drawThermalFooter(ctx, W, H - footerSpace + 6 * S);
         enforceTrue2Bit(ctx, W, H);
-        a11yLabel = 'Thermal doodle print preview titled ' + capText;
-        mirrorThermalToPolaroidCard(thermalCanvas, creativeCanvas, creativeCard, state.doodleCaption || 'Doodle');
+        a11yLabel = 'Doodle print preview, titled ' + capText;
+        mirrorThermalToPolaroidCard(thermalCanvas, creativeCanvas, creativeCard, state.doodleCaption || 'a doodle');
       } else if (state.studioMode === 'template') {
         const fontSize = Math.round(W * 0.048);
         const lineH = Math.round(fontSize * 1.48);
         const frame = Math.round(14 * S);
         const textX = Math.round(28 * S);
         ctx.font = '500 ' + fontSize + 'px "JetBrains Mono", monospace';
-        const lines = wrapCanvasLines(ctx, state.templateBody.trim() || 'Customise this template...', W - textX * 2);
+        const lines = wrapCanvasLines(ctx, state.templateBody.trim() || 'Your message goes here', W - textX * 2);
         const signoff = state.templateSignoff.trim();
         const headerH = Math.round(52 * S);
         const bodyTop = frame + headerH + Math.round(36 * S);
@@ -748,8 +730,8 @@ export function mountStudio(opts = {}) {
 
         drawThermalFooter(ctx, W, H - footerSpace + 6 * S);
         enforceTrue2Bit(ctx, W, H);
-        a11yLabel = 'Thermal template print preview: ' + heading;
-        mirrorThermalToPolaroidCard(thermalCanvas, creativeCanvas, creativeCard, state.templateHeading || 'Template');
+        a11yLabel = 'Print preview: ' + heading;
+        mirrorThermalToPolaroidCard(thermalCanvas, creativeCanvas, creativeCard, state.templateHeading || 'a note');
       }
       thermalCanvas.setAttribute('aria-label', a11yLabel);
     }
@@ -975,7 +957,9 @@ export function mountStudio(opts = {}) {
 
     function switchStudioMode(mode, surprise = false, focusTab = false) {
       if (!VALID_MODES.includes(mode)) mode = 'photo';
+      const changed = state.studioMode !== mode;
       state.studioMode = mode;
+      $('.studio-wrap').dataset.mode = mode;
       $$('.mode-tab').forEach((tab) => {
         const isActive = tab.dataset.mode === mode;
         tab.classList.toggle('active', isActive);
@@ -994,6 +978,18 @@ export function mountStudio(opts = {}) {
       }
       hideValidation();
       renderLivePreview();
+      if (changed) feedPaper();
+    }
+
+    /** Rolls the preview out of the printer again. Transform only, and one at a time. */
+    let feedAnim = null;
+    function feedPaper() {
+      if (prefersReducedMotion() || state.previewStyle !== 'thermal') return;
+      if (feedAnim) feedAnim.cancel();
+      feedAnim = $('#thermalPaperWrap').animate(
+        [{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }],
+        { duration: 700, easing: 'steps(14, end)' }
+      );
     }
 
     let invalidField = null;
@@ -1027,43 +1023,42 @@ export function mountStudio(opts = {}) {
       hideValidation();
       if (state.studioMode === 'photo') {
         if (!state.photoImg) {
-          showValidation('Please upload a photograph or choose one of the sample photos first.', $('#photoDropzone'));
+          showValidation('Pick a photo first, or try one of the samples.', $('#photoDropzone'));
           return false;
         }
       } else if (state.studioMode === 'quote') {
         if (!state.quoteText.trim()) {
-          showValidation('Your message is empty! Write a few words or pick a starter quote.', $('#quoteTextInput'));
+          showValidation('There’s nothing on the paper yet. Write something, or start with one of the ideas.', $('#quoteTextInput'));
           return false;
         }
       } else if (state.studioMode === 'poem') {
         if (!state.poemBody.trim()) {
-          showValidation('Your tiny poem needs at least one line.', $('#poemBodyInput'));
+          showValidation('Your poem needs at least one line.', $('#poemBodyInput'));
           return false;
         }
         if (countPoemLines(state.poemBody) > POEM_MAX_LINES) {
-          showValidation('Keep your tiny poem to 12 lines or fewer so it prints neatly on thermal paper.', $('#poemBodyInput'));
+          showValidation('That’s more than 12 lines. Trim it a little so it fits on the paper.', $('#poemBodyInput'));
           return false;
         }
       } else if (state.studioMode === 'doodle') {
         if (!state.doodleHasInk) {
-          showValidation('Draw something on the canvas first (or stamp a tiny cat!).');
+          showValidation('Draw something first, or stamp a cat.');
           $('[data-stamp-draw="cat"]').focus();
           return false;
         }
       } else if (state.studioMode === 'template') {
         if (!state.templateHeading.trim()) {
-          showValidation('Give your template a header before printing.', $('#templateHeadingInput'));
+          showValidation('It needs a heading.', $('#templateHeadingInput'));
           return false;
         }
         if (!state.templateBody.trim()) {
-          showValidation('Add a message to your template before printing.', $('#templateBodyInput'));
+          showValidation('It needs a message.', $('#templateBodyInput'));
           return false;
         }
       }
       return true;
     }
 
-    /* =========================================================================
     /* =========================================================================
        10. SUBMISSION FLOW
     ========================================================================= */
@@ -1088,7 +1083,7 @@ export function mountStudio(opts = {}) {
       isOpeningSubmit = true;
       openBtn.disabled = true;
       openBtn.setAttribute('aria-busy', 'true');
-      openBtn.textContent = 'Preparing preview…';
+      openBtn.textContent = 'One sec…';
 
       // Always render fresh thermal canvas before capturing
       renderLivePreview();
@@ -1099,21 +1094,38 @@ export function mountStudio(opts = {}) {
 
       showSubmitStep('confirm');
       $('#submitErrorBox').classList.remove('show');
-      $('#confirmSendBtn').textContent = 'Send to Cat Printer →';
+      $('#confirmSendBtn').textContent = 'Send it';
 
       try {
-        // Real backend: the preview is the exact local 2-bit render (no extra round-trip)
         $('#confirmPreviewImg').src = activePreviewDataUrl;
       } finally {
         isOpeningSubmit = false;
         openBtn.disabled = false;
         openBtn.removeAttribute('aria-busy');
-        openBtn.textContent = 'Print This! →';
+        openBtn.textContent = 'Looks good, print it';
       }
 
-      $('#confirmPreviewImg').alt = 'Final ' + (state.paperWidthPx === 1200 ? '80mm' : '58mm') + ' thermal print preview';
+      $('#confirmPreviewImg').alt = 'Your print on ' + (state.paperWidthPx === 1200 ? '80' : '58') + ' mm paper';
       $('#confirmNapNotice').style.display = (opts.isNapping ? opts.isNapping() : false) ? 'block' : 'none';
       openModal($('#submitModal'), $('#submitNickname'), returnFocusEl);
+    }
+
+    // The backend answers in codes, people don't
+    const STATUS_WORDS = {
+      QUEUED: 'In line to print',
+      PENDING: 'In line to print',
+      PROCESSING: 'Printing now',
+      PRINTING: 'Printing now',
+      PRINTED: 'Printed!',
+      COMPLETED: 'Printed!',
+      DONE: 'Printed!',
+      FAILED: 'Didn’t print yet',
+      ERROR: 'Didn’t print yet'
+    };
+    function statusWords(status) {
+      const raw = String(status || '').trim();
+      const plain = raw.replace(/_/g, ' ').toLowerCase();
+      return STATUS_WORDS[raw.toUpperCase()] || plain.charAt(0).toUpperCase() + plain.slice(1);
     }
 
     function stopStatusPolling() {
@@ -1122,8 +1134,8 @@ export function mountStudio(opts = {}) {
       statusPollJobId = null;
     }
 
-    // Simulated GET /api/prints/:id polling: keeps checking while the modal is open
-    // (e.g. a napping printer wakes up), stops when done, closed, or after a cap.
+    // Keeps asking the backend how the print is doing while the dialog is open.
+    // Stops when it's done, when the dialog closes, or after 30 tries.
     function startStatusPolling(jobId) {
       stopStatusPolling();
       statusPollJobId = jobId;
@@ -1134,14 +1146,14 @@ export function mountStudio(opts = {}) {
         try {
           const pollRes = await api.getPrintStatus(jobId);
           if (statusPollJobId !== jobId) return;
-          $('#successJobStatus').textContent = pollRes.status;
+          $('#successJobStatus').textContent = statusWords(pollRes.status);
           if (pollRes.done || attempts >= 30) {
             stopStatusPolling();
             return;
           }
         } catch (err) {
           if (statusPollJobId !== jobId) return;
-          $('#successJobStatus').textContent = 'STATUS CHECK FAILED · RETRYING';
+          $('#successJobStatus').textContent = 'Checking…';
           if (attempts >= 30) {
             stopStatusPolling();
             return;
@@ -1161,11 +1173,11 @@ export function mountStudio(opts = {}) {
       $('#closeSubmitModal').focus();
 
       const titleMap = {
-        photo: state.photoCaption.trim() || 'Photo Polaroid',
-        quote: 'Tiny Words',
-        poem: state.poemTitle.trim() || 'Tiny Poem',
-        doodle: state.doodleCaption.trim() || 'Studio Doodle',
-        template: state.templateHeading.trim() || 'Creative Template'
+        photo: state.photoCaption.trim() || 'A photo',
+        quote: 'A few words',
+        poem: state.poemTitle.trim() || 'A tiny poem',
+        doodle: state.doodleCaption.trim() || 'A doodle',
+        template: state.templateHeading.trim() || 'A note'
       };
 
       try {
@@ -1181,7 +1193,7 @@ export function mountStudio(opts = {}) {
 
         showSubmitStep('success');
         $('#successJobId').textContent = res.jobId;
-        $('#successJobStatus').textContent = res.status;
+        $('#successJobStatus').textContent = statusWords(res.status);
         $('#successReceiptImg').src = activePreviewDataUrl;
 
         // Re-trigger paper slide animation
@@ -1202,7 +1214,7 @@ export function mountStudio(opts = {}) {
         const errBox = $('#submitErrorBox');
         errBox.textContent = err.message;
         errBox.classList.add('show');
-        $('#confirmSendBtn').textContent = 'Try Again →';
+        $('#confirmSendBtn').textContent = 'Try again';
         if ($('#submitModal').classList.contains('open')) $('#confirmSendBtn').focus();
       } finally {
         isSubmitting = false;
@@ -1210,7 +1222,6 @@ export function mountStudio(opts = {}) {
       }
     }
 
-    /* =========================================================================
     /* =========================================================================
        11. INITIALIZATION & EVENT WIRING
     ========================================================================= */
@@ -1234,9 +1245,18 @@ export function mountStudio(opts = {}) {
       return c;
     }
 
+    // Sample captions belong to the sample photos. Swap or clear them unless the visitor typed their own,
+    // so nobody's own photo goes out captioned "afternoon sunbeam!".
+    function setCaptionIfUntouched(caption) {
+      if (state.photoCaption.trim() && !SAMPLE_PHOTOS.some((s) => s.caption === state.photoCaption)) return;
+      state.photoCaption = caption;
+      $('#photoCaptionInput').value = caption;
+      updateCounters();
+    }
+
     function loadSamplePhoto(index) {
       const token = ++photoLoadToken;
-      state.photoSampleIdx = index;
+      setCaptionIfUntouched(SAMPLE_PHOTOS[index].caption);
       setPressed($$('.sample-thumb-btn'), $$('.sample-thumb-btn').find((btn) => Number(btn.dataset.sample) === index));
       const img = new Image();
       img.onload = () => {
@@ -1251,11 +1271,11 @@ export function mountStudio(opts = {}) {
     function handleUploadedFile(file) {
       const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
       if (!file || !allowed.includes(file.type)) {
-        showValidation('Please choose a JPG, PNG, or WebP image.', $('#photoDropzone'));
+        showValidation('That’s not a photo I can read. Try a JPG, PNG or WebP.', $('#photoDropzone'));
         return;
       }
       if (file.size > MAX_UPLOAD_BYTES) {
-        showValidation('That photo is over 15 MB. Try a smaller copy or a screenshot of it.', $('#photoDropzone'));
+        showValidation('That photo’s over 15 MB. A screenshot of it works fine.', $('#photoDropzone'));
         return;
       }
       const token = ++photoLoadToken;
@@ -1266,16 +1286,18 @@ export function mountStudio(opts = {}) {
         if (token !== photoLoadToken) return;
         state.photoImg = toWorkingImage(img);
         setPressed($$('.sample-thumb-btn'), null);
+        setCaptionIfUntouched('');
         // A new photo starts with a fresh crop
         resetPhotoAdjustments(false);
         hideValidation();
         renderLivePreview();
-        showToast('Photo loaded into the Polaroid frame!');
+        feedPaper();
+        showToast('Nice photo.');
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);
         if (token !== photoLoadToken) return;
-        showValidation("We couldn't read that image. It may be corrupted or in an unsupported format.", $('#photoDropzone'));
+        showValidation('I couldn’t open that photo. Try another one, or a screenshot of it.', $('#photoDropzone'));
       };
       img.src = url;
     }
@@ -1318,7 +1340,7 @@ export function mountStudio(opts = {}) {
       const others = CREATIVE_TEMPLATES.filter((t) => t.id !== state.selectedTemplateId);
       const picked = others[Math.floor(Math.random() * others.length)] || CREATIVE_TEMPLATES[0];
       loadTemplateById(picked.id);
-      showToast('Loaded template: ' + picked.name);
+      showToast('Got you “' + picked.name + '”');
     }
 
     function setCounter(id, len, max) {
@@ -1348,7 +1370,7 @@ export function mountStudio(opts = {}) {
     function populatePresets() {
       // Quote presets
       $('#quotePresets').innerHTML = QUOTE_PRESETS.map((q, idx) =>
-        `<button type="button" class="preset-chip" data-q-idx="${idx}" aria-pressed="false">${escapeHtml(q.label)}</button>`
+        `<button type="button" class="chip" data-q-idx="${idx}" aria-pressed="false">${escapeHtml(q.label)}</button>`
       ).join('');
       $$('[data-q-idx]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1366,7 +1388,7 @@ export function mountStudio(opts = {}) {
 
       // Poem presets
       $('#poemPresets').innerHTML = POEM_PRESETS.map((p, idx) =>
-        `<button type="button" class="preset-chip" data-p-idx="${idx}" aria-pressed="false">${escapeHtml(p.label)}</button>`
+        `<button type="button" class="chip" data-p-idx="${idx}" aria-pressed="false">${escapeHtml(p.label)}</button>`
       ).join('');
       $$('[data-p-idx]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1384,10 +1406,7 @@ export function mountStudio(opts = {}) {
 
       // Creative templates grid
       $('#templateGrid').innerHTML = CREATIVE_TEMPLATES.map((t) => `
-        <button type="button" class="template-card-btn" data-template-id="${escapeHtml(t.id)}" aria-pressed="false">
-          <div class="mono" style="font-size:0.68rem; font-weight:700; opacity:0.8;">${escapeHtml(t.badge)}</div>
-          <div style="font-family:var(--font-display); font-weight:700; font-size:0.92rem; margin-top:2px;">${escapeHtml(t.name)}</div>
-        </button>
+        <button type="button" class="template-card-btn" data-template-id="${escapeHtml(t.id)}" aria-pressed="false">${escapeHtml(t.name)}</button>
       `).join('');
       $$('.template-card-btn').forEach((btn) => {
         btn.addEventListener('click', () => loadTemplateById(btn.dataset.templateId));
@@ -1501,7 +1520,7 @@ export function mountStudio(opts = {}) {
       });
       $('#resetPhotoBtn').addEventListener('click', () => {
         resetPhotoAdjustments(true);
-        showToast('Crop, rotation and contrast reset.');
+        showToast('Back to how it was.');
       });
 
       [['#photoZoom', 'photoZoom', '#photoZoomVal'],
@@ -1520,7 +1539,15 @@ export function mountStudio(opts = {}) {
       });
 
       // Quote controls
-      bindTextField('#quoteTextInput', 'quoteText', () => setPressed($$('[data-q-idx]'), null));
+      bindTextField('#quoteTextInput', 'quoteText', () => {
+        setPressed($$('[data-q-idx]'), null);
+        // A starter's sign-off shouldn't end up under someone's own words
+        if (QUOTE_PRESETS.some((q) => q.author === state.quoteAuthor)) {
+          state.quoteAuthor = '';
+          $('#quoteAuthorInput').value = '';
+          updateCounters();
+        }
+      });
       bindTextField('#quoteAuthorInput', 'quoteAuthor');
       $('#quoteFontSelect').addEventListener('change', (e) => {
         state.quoteFont = e.target.value;
@@ -1546,7 +1573,7 @@ export function mountStudio(opts = {}) {
         btn.setAttribute('aria-pressed', String(btn.dataset.tool === state.doodleTool));
         btn.addEventListener('click', () => {
           state.doodleTool = btn.dataset.tool;
-          setPressed(toolButtons, btn, 'nb-btn-lime');
+          setPressed(toolButtons, btn);
         });
       });
       $$('[data-stamp-draw]').forEach((btn) => {
@@ -1568,7 +1595,7 @@ export function mountStudio(opts = {}) {
         doodleCtx.fillRect(0, 0, doodleCanvas.width, doodleCanvas.height);
         pushDoodleHistory();
         schedulePreview();
-        showToast('Canvas cleared. Undo brings it back.');
+        showToast('Cleared. Undo brings it back.');
       });
       bindTextField('#doodleCaptionInput', 'doodleCaption');
 
@@ -1606,7 +1633,7 @@ export function mountStudio(opts = {}) {
       });
       $('#makeAnotherBtn').addEventListener('click', () => {
         closeModal($('#submitModal'));
-        showToast('Ready for another tiny masterpiece!');
+        showToast('Fresh paper’s in.');
       });
 
       // Close modals on backdrop click or Escape
@@ -1629,21 +1656,42 @@ export function mountStudio(opts = {}) {
 
 
 
-    // Boot (same order as the original init())
     populatePresets();
     loadTemplateById('little-reminder');
     initDoodleCanvas();
     bindEvents();
     updateCounters();
     loadSamplePhoto(0);
-    if (opts.initialMode && opts.initialMode !== 'photo' || opts.surprise) {
-      switchStudioMode(opts.initialMode || 'template', !!opts.surprise);
+    if (opts.initialText) {
+      state.quoteText = opts.initialText;
+      state.quoteAuthor = '';
+      $('#quoteTextInput').value = opts.initialText;
+      $('#quoteAuthorInput').value = '';
+      updateCounters();
     }
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => renderLivePreview()).catch(() => {});
+    if ((opts.initialMode && opts.initialMode !== 'photo') || opts.surprise) {
+      switchStudioMode(opts.initialMode || 'template', !!opts.surprise);
+    } else {
+      feedPaper();
     }
 
+    // Canvas text falls back silently when a web font isn't loaded yet, and only the canvas uses
+    // some of these. Ask for them by name, then draw again.
+    if (document.fonts && document.fonts.load) {
+      Promise.all(['700 20px "Caveat"', '700 20px "Space Grotesk"', '500 20px "JetBrains Mono"', '700 20px "JetBrains Mono"'].map((f) => document.fonts.load(f)))
+        .then(() => { if (!destroyed) renderLivePreview(); })
+        .catch(() => {});
+    }
+
+    // On phones the preview sits below the editor. Hide the shortcut once it's in view.
+    const jumpBtn = $('#jumpToPreviewBtn');
+    const previewIo = new IntersectionObserver(([e]) => jumpBtn.classList.toggle('is-away', e.isIntersecting || e.boundingClientRect.top < 0), { threshold: 0.12 });
+    previewIo.observe($('#livePreviewPanel'));
+    cleanups.push(() => previewIo.disconnect());
+
     const destroy = () => {
+      destroyed = true;
+      if (previewFrame) cancelAnimationFrame(previewFrame);
       cleanups.forEach((fn) => fn());
       try { stopStatusPolling(); } catch (_) {}
       const modal = document.getElementById('submitModal');

@@ -1,51 +1,58 @@
+'use client';
+
 import Link from 'next/link';
-import FooterPrintCount from '@/components/FooterPrintCount';
+import { usePathname } from 'next/navigation';
+import Art from '@/components/Art';
+import Reveal from '@/components/Reveal';
+import { ICONS, calicoSvg } from '@/lib/art';
+import { OWNER } from '@/lib/site';
+import { describeStatus, useStudioStatus } from '@/lib/studio-status';
+
+const WORDMARK = 'Pawprint Club';
 
 export default function Footer() {
+  const pathname = usePathname() || '/';
+  const { total } = describeStatus(useStudioStatus());
+
   return (
-    <footer className="site-footer">
+    <Reveal as="footer" className="site-footer" amount={0.1}>
+      <div className="footer-peek" aria-hidden="true">
+        <Art svg={calicoSvg('foot')} />
+        <i /><i />
+      </div>
       <div className="container">
-        <div className="footer-grid">
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-              <span className="brand-mark" style={{ background: 'var(--white)' }} aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
-                  <path d="M5 10L7 4L11.5 8H16.5L21 4L23 10V21C23 22.1 22.1 23 21 23H7C5.9 23 5 22.1 5 21V10Z" fill="#FFFDF2" stroke="#151515" strokeWidth="2" />
-                  <circle cx="11" cy="14" r="1.4" fill="#151515" />
-                  <circle cx="17" cy="14" r="1.4" fill="#151515" />
-                </svg>
-              </span>
-              <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem' }}>Pawprint Club</strong>
-            </div>
-            <p style={{ margin: '0', maxWidth: '340px', fontSize: '0.95rem' }}>Send me something. I'll print it on my tiny cat printer and put it on my wall.</p>
-          </div>
-
-          <div className="footer-links">
-            <strong style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', textTransform: 'uppercase' }}>Explore</strong>
-            <Link href="/" className="footer-link-btn">Home</Link>
-            <Link href="/studio" className="footer-link-btn">Make a Print</Link>
-            <Link href="/wall" className="footer-link-btn">The Wall</Link>
-            <Link href="/about" className="footer-link-btn">About</Link>
-          </div>
-
-          <div>
-            <strong style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>Studio Stats</strong>
-            <div className="mono" style={{ fontSize: '0.86rem', marginBottom: '6px' }}>
-              Prints on wall: <FooterPrintCount />
-            </div>
-            <div className="mono" style={{ fontSize: '0.86rem' }}>
-              Instagram: <strong>@pawprintclub.wall</strong> (soon)
-            </div>
-          </div>
+        <div className="footer-top">
+          <p className="footer-line">
+            {total === null ? 'There’s still room on the wall.' : `${total} prints up so far. There’s still room.`}
+          </p>
+          {pathname.startsWith('/studio') ? null : (
+            <Link href="/studio" className="btn btn-lime btn-lg">
+              Make a print <Art svg={ICONS.arrow} />
+            </Link>
+          )}
         </div>
+
+        <p className="footer-wordmark" aria-label={WORDMARK}>
+          {Array.from(WORDMARK).map((ch, i) => (
+            <span key={i} aria-hidden="true" style={{ '--i': i }}>{ch === ' ' ? ' ' : ch}</span>
+          ))}
+        </p>
 
         <div className="footer-bottom">
-          <span>Made with a little help from a cat.</span>
-          <span className="footer-signature">
-            Built &amp; taped up by <span className="hand-note footer-sign-name">Tanay Gupta</span> · Earth
-          </span>
+          <nav className="footer-links" aria-label="Footer">
+            <Link href="/studio">Make a print</Link>
+            <Link href="/wall">The wall</Link>
+            <Link href="/about">About</Link>
+            <a href={OWNER.instagram} target="_blank" rel="noopener noreferrer">
+              <Art svg={ICONS.instagram} /> {OWNER.instagramHandle}
+            </a>
+          </nav>
+          <p>
+            Built and taped up by{' '}
+            <a className="footer-sign" href={OWNER.portfolio} target="_blank" rel="noopener noreferrer">{OWNER.name}</a>
+          </p>
         </div>
       </div>
-    </footer>
+    </Reveal>
   );
 }

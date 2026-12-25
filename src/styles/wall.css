@@ -1,0 +1,97 @@
+/* ------------------------------------------------------------------ A print on the wall */
+.wall-item {
+  position: relative; display: block; width: 100%; padding: 0; text-align: left; background: var(--paper);
+  border: var(--line); box-shadow: 4px 4px 0 var(--ink); transform: rotate(var(--rot, 0deg));
+  transition: transform .3s var(--spring), box-shadow .2s;
+}
+.wall-item:active { transform: rotate(var(--rot, 0deg)) scale(.98); }
+@media (hover: hover) {
+  .wall-item:hover:not(:active) { transform: translateY(-7px) rotate(0deg); box-shadow: 8px 9px 0 var(--ink); }
+  .peek-cell:hover, .wall-cell:hover { position: relative; z-index: 5; }
+}
+.paper-img { display: block; width: 100%; min-height: 80px; user-select: none; -webkit-user-drag: none; }
+.paper-text { display: block; padding: 28px 18px 14px; font: 500 1rem/1.5 var(--mono); overflow-wrap: anywhere; }
+.paper-text > * { display: block; }
+.paper-text > span { white-space: pre-line; }
+.paper-text small { margin-top: 12px; font-size: .8125rem; font-weight: 700; }
+.is-poem, .is-quote { text-align: center; }
+.is-poem > span { font-family: Georgia, serif; }
+.is-poem strong { font: 400 1.25rem/1.15 var(--display); }
+.is-poem small { margin: 6px 0 12px; }
+.is-template { padding: 0 0 14px; }
+.is-template strong { padding: 20px 12px 10px; background: var(--ink); color: var(--paper); font: 400 1.0625rem/1.2 var(--display); text-align: center; }
+.is-template > span, .is-template small { padding-inline: 16px; }
+.is-template > span { margin-top: 12px; }
+.is-template small { text-align: right; }
+.wall-meta { display: block; margin: 0 12px; padding: 9px 0 11px; border-top: 2px dashed #CFCABA; font-size: .875rem; line-height: 1.35; color: var(--soft); overflow-wrap: anywhere; }
+.wall-meta b, .wall-meta span { display: block; }
+.wall-meta b { color: var(--ink); font-weight: 700; }
+
+/* Slapped onto the wall, then taped. Runs once, when it scrolls into view. */
+.wall-cell .wall-item, .peek-row .wall-item { animation: slap .5s cubic-bezier(.3, 0, .2, 1.2) var(--d, 0ms) backwards paused; }
+.wall-cell .tape, .peek-row .tape { animation: tape-on .26s var(--spring) calc(var(--d, 0ms) + .4s) backwards paused; }
+.reveal.is-in .wall-item, .reveal.is-in .wall-item .tape { animation-play-state: running !important; }
+@keyframes slap { from { opacity: 0; transform: translateY(-34px) rotate(calc(var(--rot, 0deg) * -2 + 5deg)) scale(1.14); } 40% { opacity: 1; } }
+
+/* ------------------------------------------------------------------ Wall page */
+.wall-page { padding-top: calc(var(--nav) + clamp(22px, 3.5vw, 48px)); }
+.wall-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 22px; }
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 30px; margin-bottom: 26px; }
+.filter-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.wall-count { display: flex; align-items: center; gap: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.is-spinning .icon { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.wall-board {
+  padding: 54px var(--gutter) clamp(180px, 20vw, 250px); background: var(--pink); border-top: var(--line);
+  background-image: radial-gradient(circle, rgb(21 21 21 / .15) 1.6px, transparent 1.9px); background-size: 30px 30px;
+}
+.wall-columns { display: flex; justify-content: center; gap: clamp(14px, 2.2vw, 34px); max-width: 1400px; margin: 0 auto; }
+.wall-column { flex: 1 1 0; min-width: 0; max-width: 300px; display: flex; flex-direction: column; gap: clamp(34px, 3.4vw, 48px); }
+.wall-column:nth-child(even) { padding-top: 34px; }
+
+.wall-loading p { margin-top: 26px; text-align: center; font-weight: 600; }
+.wall-blanks { display: flex; flex-wrap: wrap; justify-content: center; gap: 30px; padding-top: 10px; }
+.wall-blanks i { width: 210px; height: 250px; background: var(--paper); border: var(--line); box-shadow: 4px 4px 0 var(--ink); rotate: calc((mod(var(--i), 3) - 1) * 2.4deg); animation: breathe 1.5s ease-in-out calc(var(--i) * .12s) infinite alternate; }
+@keyframes breathe { from { transform: translateY(3px); } to { transform: translateY(-5px); } }
+.wall-note { max-width: 520px; margin: 0 auto; padding: 32px 28px; background: var(--paper); border: var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-lg); text-align: center; }
+.wall-note h3 { font-size: 1.75rem; }
+.wall-note p { margin: 10px 0 20px; }
+.peek .wall-note { margin-top: 46px; }
+.wall-board .wall-note + .wall-columns { margin-top: 54px; }
+
+/* ------------------------------------------------------------------ Close-up */
+.print-dialog { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); overflow-y: auto; overscroll-behavior: contain; }
+.print-dialog::backdrop { background: rgb(21 21 21 / .72); animation: fade .2s; }
+@keyframes fade { from { opacity: 0; } }
+.print-dialog-inner { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 300px); align-items: center; justify-content: center; gap: 44px; min-height: 100%; padding: 50px 24px; pointer-events: none; }
+.print-dialog-inner > * { pointer-events: auto; }
+.print-big { position: relative; background: var(--paper); border: var(--line); }
+.print-big .paper-img { max-height: 78vh; object-fit: contain; }
+.print-big .paper-text { font-size: 1.1875rem; padding-block: 38px 26px; }
+.print-info { padding: 24px; background: var(--cream); border: var(--line); border-radius: var(--r-md); animation: page-in .35s var(--out) .12s backwards; }
+.print-info h2 { font-size: 1.75rem; line-height: 1.12; overflow-wrap: anywhere; }
+.print-info p { margin-top: 12px; }
+.print-info p span { display: block; color: var(--soft); }
+.print-info .print-id { color: var(--soft); font: 500 .8125rem/1.4 var(--mono); overflow-wrap: anywhere; }
+.print-steps { display: flex; gap: 10px; margin-top: 20px; }
+.flip .icon { rotate: 180deg; }
+.print-close { position: fixed; top: 20px; right: 20px; }
+
+@media (max-width: 860px) {
+  .wall-head .btn { flex: 1 1 100%; }
+  .filter-pills { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scrollbar-width: none; max-width: 100vw; }
+  .filter-pills::-webkit-scrollbar { display: none; }
+  .chip { flex: none; }
+  .wall-count { width: 100%; justify-content: space-between; }
+  .wall-board { padding: 40px 14px 190px; }
+  .wall-columns { gap: 16px; }
+  .wall-column { gap: 34px; }
+  .wall-column .wall-item { box-shadow: 3px 3px 0 var(--ink); }
+  .wall-column .tape { width: 54px; height: 20px; margin-left: -27px; top: -11px; }
+  .wall-column .wall-meta { margin-inline: 9px; font-size: .8125rem; }
+  .wall-column .paper-text { padding: 20px 10px 10px; font-size: .8125rem; }
+  .wall-column .is-template { padding: 0 0 10px; }
+  .print-dialog-inner { grid-template-columns: minmax(0, 340px); align-content: center; gap: 22px; padding: 76px 24px 30px; }
+  .print-big .paper-img { max-height: none; }
+  .print-info { padding: 18px 20px; }
+}

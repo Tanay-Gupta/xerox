@@ -5,11 +5,10 @@ import { describeStatus, useStudioStatus } from '@/lib/studio-status';
 export default function HeroStatus() {
   const d = describeStatus(useStudioStatus());
   return (
-    <div className="hero-meta-strip">
-      <span className={d.dotClass} id="heroStatusDot" aria-hidden="true"></span>
-      <span id="heroStatusMessage" aria-live="polite">{d.message}</span>
-      <span aria-hidden="true">·</span>
-      <span className="mono" id="heroPrintCount">{d.total === null ? '…' : d.total} prints on the wall</span>
-    </div>
+    <p className="hero-status">
+      <span className={d.dotClass} aria-hidden="true" />
+      <span aria-live="polite">{d.message}</span>
+      {d.total === null ? null : <span className="hero-count">{d.total} on the wall so far</span>}
+    </p>
   );
 }

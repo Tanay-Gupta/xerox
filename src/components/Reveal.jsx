@@ -1,39 +1,33 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
-/** Fades/slides its children in once when they scroll into view. */
-export default function Reveal({ as: Tag = 'div', delay = 0, className = '', style, children, ...rest }) {
+/**
+ * Adds `is-in` the first time an element scrolls into view, and `is-live` for as long
+ * as it stays there. CSS uses `is-in` for entrances and pauses looping animations when
+ * a section isn't `is-live`, so nothing runs off screen.
+ */
+export default function Reveal({ as: Tag = 'div', className = '', amount = 0.2, children, ...rest }) {
   const ref = useRef(null);
-  const [shown, setShown] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
-    if (typeof IntersectionObserver === 'undefined') {
-      setShown(true);
-      return undefined;
-    }
     const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setShown(true);
-          io.disconnect();
-        }
+      ([entry]) => {
+        el.classList.toggle('is-live', entry.isIntersecting);
+        // Tall sections can never show 20% of themselves on a phone, so filling a third of the screen counts too
+        const enough = entry.intersectionRatio >= amount || entry.intersectionRect.height > window.innerHeight * 0.33;
+        if (entry.isIntersecting && enough) el.classList.add('is-in');
       },
-      { threshold: 0.18, rootMargin: '0px 0px -40px 0px' }
+      { threshold: [0, 0.05, 0.1, amount, 0.4] }
     );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [amount]);
 
   return (
-    <Tag
-      ref={ref}
-      className={`reveal${shown ? ' is-in' : ''}${className ? ' ' + className : ''}`}
-      style={{ ...style, transitionDelay: shown ? `${delay}ms` : '0ms' }}
-      {...rest}
-    >
+    <Tag ref={ref} className={`reveal${className ? ' ' + className : ''}`} {...rest}>
       {children}
     </Tag>
   );

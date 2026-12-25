@@ -18,6 +18,9 @@ const memCache = {
   status: null  // { data, expiresAt }
 };
 
+// The wall reload that runs right after someone sends a print
+let wallRefresh = null;
+
 function readCache(memKey, storageKey) {
   const now = Date.now();
   if (memCache[memKey] && memCache[memKey].expiresAt > now) {
@@ -54,7 +57,10 @@ function writeCache(memKey, storageKey, data) {
 
 export function seedWallCache(wallPayload) {
   if (!wallPayload || !Array.isArray(wallPayload.entries)) return;
-  if (!readCache('wall', WALL_STORAGE_KEY)) {
+  // The server-rendered page can be a minute old, so it must not replace a newer copy
+  if (wallRefresh) return;
+  const cached = readCache('wall', WALL_STORAGE_KEY);
+  if (!cached || wallPayload.total > cached.total) {
     writeCache('wall', WALL_STORAGE_KEY, wallPayload);
   }
 }
@@ -122,6 +128,7 @@ export async function getWallEntries({ force = false } = {}) {
   if (!force) {
     const cached = readCache('wall', WALL_STORAGE_KEY);
     if (cached) return cached;
+    if (wallRefresh) return wallRefresh;
   }
   const data = await apiFetch('/api/wall?filter=all&limit=60', { method: 'GET' });
   const normalized = {
@@ -166,6 +173,10 @@ export async function submitPrint(payload) {
       invalidateClientCache();
     }
     memCache.status = null;
+
+    // Then fetch the real thing, so "See it on the wall" always has the new print on it
+    wallRefresh = getWallEntries({ force: true }).finally(() => { wallRefresh = null; });
+    wallRefresh.catch(() => {});
   }
 
   return data;
