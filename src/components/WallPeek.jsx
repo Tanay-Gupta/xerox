@@ -67,8 +67,8 @@ export default function WallPeek({ initialEntries = [], initialTotal = 0 }) {
       <div className="container">
         <div className="wall-note">
           <h3>Nothing up yet</h3>
-          <p>The whole wall’s free. Want to go first?</p>
-          <Link href="/studio" className="btn btn-lime">Make the first print</Link>
+          <p>The whole wall is free. Want to go first?</p>
+          <Link href="/studio" className="btn btn-primary">Make the first print</Link>
         </div>
       </div>
     );

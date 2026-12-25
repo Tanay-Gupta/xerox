@@ -1,7 +1,7 @@
 /**
  * Server-side data fetchers for Next.js App Router Server Components.
  * Uses Next.js ISR (`next: { revalidate: 60 }`) so Vercel caches responses from Render
- * for 60 seconds — hiding Render Free cold starts and avoiding repeat backend calls.
+ * for 60 seconds, hiding Render Free cold starts and avoiding repeat backend calls.
  */
 
 const API_BASE = (

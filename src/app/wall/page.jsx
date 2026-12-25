@@ -5,7 +5,7 @@ export const revalidate = 60;
 
 export const metadata = {
   title: 'The wall',
-  description: 'Photos, doodles, tiny poems and stray thoughts people have sent to my wall, printed by a small cat printer.',
+  description: 'Photos, doodles, tiny poems and stray thoughts people have sent to my wall.',
   alternates: { canonical: '/wall' }
 };
 

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Tiny shared store so the navbar pill, hero line and footer count
+ * Tiny shared store so the hero line, the studio and the footer count
  * all reflect the same studio status result.
  */
 import { useEffect, useState } from 'react';
@@ -43,40 +43,10 @@ export function useStudioStatus() {
   return state;
 }
 
-const HOW_IT_PRINTS =
-  'Your print shows up on the online wall right away. The tablet next to my printer picks it up and prints the paper copy.';
-
-/** Plain-words labels for the navbar pill, the hero line and the footer. */
-export function describeStatus({ status, error, loaded }) {
-  if (error) {
-    return {
-      dotClass: 'status-dot error',
-      navText: 'Offline',
-      message: 'Can’t reach the printer right now. Give it a minute.',
-      popoverCopy: 'I can’t reach the printer right now. Give it a minute and try again.',
-      queue: '–',
-      total: null
-    };
-  }
-  if (!loaded || !status) {
-    return {
-      dotClass: 'status-dot',
-      navText: 'Open for prints',
-      message: 'Open for prints',
-      popoverCopy: HOW_IT_PRINTS,
-      queue: '…',
-      total: null
-    };
-  }
-  const open = status.available !== false;
-  return {
-    dotClass: 'status-dot' + (open ? '' : ' napping'),
-    navText: open ? 'Open for prints' : 'Printer’s asleep',
-    message: open ? 'Open for prints' : 'The printer’s asleep, so new prints wait in line',
-    popoverCopy: open
-      ? HOW_IT_PRINTS
-      : 'The printer’s asleep right now. You can still send something. It goes on the online wall now and prints when the cat wakes up.',
-    queue: String(status.queueLength ?? 0),
-    total: Number.isFinite(status.totalPrints) ? status.totalPrints : null
-  };
+/** The same status in plain words, for the hero line and the footer. */
+export function describeStatus({ status, error }) {
+  const total = Number.isFinite(status?.totalPrints) ? status.totalPrints : null;
+  if (error) return { dotClass: 'dot is-off', message: 'The cat isn’t answering right now. Try again in a minute.', total };
+  if (status?.available === false) return { dotClass: 'dot is-asleep', message: 'The cat’s asleep. Send one anyway, it prints when it wakes up.', total };
+  return { dotClass: 'dot', message: 'The cat’s awake', total };
 }

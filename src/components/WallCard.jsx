@@ -1,7 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import { safeColor, safeImageSrc, safeRotation } from '@/lib/presets';
+import { safeImageSrc, safeRotation, tapeFor } from '@/lib/presets';
 
 /** The paper itself. Prints from the studio are images; older entries can be text only. */
 export function PrintPaper({ item, eager = false }) {
@@ -48,7 +48,7 @@ function WallCard({ item, onSelect, eager = false, index = 0 }) {
       type="button"
       className="wall-item"
       aria-label={`${describePrint(item)}, from ${item.nickname || 'someone'}${item.country ? `, ${item.country}` : ''}`}
-      style={{ '--rot': `${safeRotation(item.rotation)}deg`, '--tape': safeColor(item.tapeColor), '--d': `${(index % 6) * 70}ms` }}
+      style={{ '--rot': `${safeRotation(item.rotation)}deg`, '--tape': tapeFor(item), '--d': `${(index % 6) * 70}ms` }}
       onClick={(e) => onSelect(item, e.currentTarget)}
     >
       <i className="tape" aria-hidden="true" />

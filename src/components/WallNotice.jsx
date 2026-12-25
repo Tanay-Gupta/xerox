@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-/** Blank papers while the wall loads. The backend can take a while to wake up, so say so. */
+/** Blank papers while the wall loads. The backend can take a while to wake up, so say something after a bit. */
 export function WallSkeleton({ count = 6 }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -14,7 +14,7 @@ export function WallSkeleton({ count = 6 }) {
       <div className="wall-blanks" aria-hidden="true">
         {Array.from({ length: count }, (_, i) => <i key={i} style={{ '--i': i }} />)}
       </div>
-      <p role="status">{slow ? 'The server naps when nobody’s around. Waking it up, one moment.' : 'Getting the prints…'}</p>
+      <p role="status">{slow ? 'The cat was napping. Waking it up, one moment.' : 'Getting the prints…'}</p>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * Safe rendering helpers shared by Wall components (same rules as the original index.html).
+ * Small helpers for showing prints on the wall.
  */
 
 export function safeImageSrc(src) {
@@ -21,8 +21,14 @@ export function safeImageSrc(src) {
   return '';
 }
 
-export function safeColor(c) {
-  return /^#[0-9A-Fa-f]{3,8}$/.test(String(c || '')) ? c : '#FFF9C7';
+const TAPES = ['#f0b48f', '#e6cf9f', '#cfc4b8', '#e9a98c', '#dcd3c4'];
+
+/** Always the same tape for the same print, picked from a few soft paper colours. */
+export function tapeFor(item) {
+  const id = String(item?.id || '');
+  let n = 0;
+  for (let i = 0; i < id.length; i += 1) n = (n * 31 + id.charCodeAt(i)) % 9973;
+  return TAPES[n % TAPES.length];
 }
 
 export function safeRotation(r) {

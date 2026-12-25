@@ -2,13 +2,8 @@
 
 import { describeStatus, useStudioStatus } from '@/lib/studio-status';
 
+/** One quiet line, only when there's something worth knowing. */
 export default function HeroStatus() {
   const d = describeStatus(useStudioStatus());
-  return (
-    <p className="hero-status">
-      <span className={d.dotClass} aria-hidden="true" />
-      <span aria-live="polite">{d.message}</span>
-      {d.total === null ? null : <span className="hero-count">{d.total} on the wall so far</span>}
-    </p>
-  );
+  return <p className="hero-status" aria-live="polite"><i className={d.dotClass} aria-hidden="true" />{d.message}</p>;
 }

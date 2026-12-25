@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import Art from '@/components/Art';
 import { PrintPaper, describePrint } from '@/components/WallCard';
 import { ICONS } from '@/lib/art';
-import { safeColor } from '@/lib/presets';
+import { tapeFor } from '@/lib/presets';
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -35,7 +35,7 @@ export default function WallDetailModal({ item, origin, onClose, onStep }) {
         { transform: `translate(${dx}px, ${dy}px) scale(${(from.width / to.width).toFixed(3)}) rotate(${getComputedStyle(origin).getPropertyValue('--rot') || '0deg'})` },
         { transform: 'none' }
       ],
-      { duration: 460, easing: 'cubic-bezier(.2, 1.15, .35, 1)' }
+      { duration: 620, easing: 'cubic-bezier(.2, .9, .2, 1)' }
     );
   }, [item, origin]);
 
@@ -52,7 +52,7 @@ export default function WallDetailModal({ item, origin, onClose, onStep }) {
       onClose();
     };
     if (calm()) finish();
-    else dialog.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).finished.then((a) => { finish(); a.cancel(); }, finish);
+    else dialog.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).finished.then((a) => { finish(); a.cancel(); }, finish);
   }, [onClose]);
 
   return (
@@ -75,7 +75,7 @@ export default function WallDetailModal({ item, origin, onClose, onStep }) {
     >
       {item ? (
         <div className="print-dialog-inner">
-          <div className="print-big" ref={printRef} style={{ '--tape': safeColor(item.tapeColor) }}>
+          <div className="print-big" ref={printRef} style={{ '--tape': tapeFor(item) }}>
             <i className="tape" aria-hidden="true" />
             <PrintPaper key={item.id} item={item} eager />
           </div>
@@ -86,7 +86,6 @@ export default function WallDetailModal({ item, origin, onClose, onStep }) {
               {item.country ? <>, {item.country}</> : null}
               {item.createdAt ? <span>{item.createdAt}</span> : null}
             </p>
-            <p className="print-id">{item.id}</p>
             {onStep ? (
               <div className="print-steps">
                 <button type="button" className="btn btn-icon flip" aria-label="Previous print" onClick={() => onStep(-1)}><Art svg={ICONS.arrow} /></button>

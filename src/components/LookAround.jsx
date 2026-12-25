@@ -7,6 +7,7 @@ import { useEffect } from 'react';
  *
  * One listener for the whole site, at most one update per frame, and only `transform`
  * is touched. Skipped on touch screens and for people who prefer reduced motion.
+ * `data-look` is how far the eyes can move, in pixels per 500px of cat.
  */
 export default function LookAround() {
   useEffect(() => {
@@ -20,14 +21,14 @@ export default function LookAround() {
 
     const update = () => {
       frame = 0;
-      const eyes = Array.from(document.querySelectorAll('[data-look]'), (el) => ({ el, box: el.getBoundingClientRect() }));
+      const eyes = Array.from(document.querySelectorAll('[data-look]'), (el) => ({ el, box: el.parentElement.getBoundingClientRect() }));
       eyes.forEach(({ el, box }) => {
         if (!box.width || box.bottom < 0 || box.top > window.innerHeight) return;
         const dx = x - (box.left + box.width / 2);
         const dy = y - (box.top + box.height / 2);
         const dist = Math.hypot(dx, dy) || 1;
-        const reach = Number(el.dataset.look) * Math.min(1, dist / 160);
-        el.style.transform = `translate(${((dx / dist) * reach).toFixed(1)}px, ${((dy / dist) * reach * 0.8).toFixed(1)}px)`;
+        const reach = Number(el.dataset.look) * (box.width / 500) * Math.min(1, dist / 260);
+        el.style.transform = `translate(${((dx / dist) * reach).toFixed(1)}px, ${((dy / dist) * reach * 0.75).toFixed(1)}px)`;
       });
     };
     const onMove = (e) => {

@@ -17,7 +17,7 @@ const FILTERS = [
   { key: 'quote', label: 'Words' },
   { key: 'poem', label: 'Poems' },
   { key: 'doodle', label: 'Doodles' },
-  { key: 'template', label: 'Templates' }
+  { key: 'template', label: 'Cards' }
 ];
 
 /* How many columns fit. Prints are dealt out left to right, so the newest are always on top
@@ -55,9 +55,9 @@ export default function WallGalleryClient({ initialEntries = [], initialTotal = 
       <div className="container wall-head">
         <div>
           <h1 className="page-title" id="wallTitle" tabIndex={-1}>The wall</h1>
-          <p className="lede">Everything people have sent so far, newest first.</p>
+          <p className="lede">Little notes from people all over. Newest first.</p>
         </div>
-        <Link href="/studio" className="btn btn-coral btn-lg">Add yours <Art svg={ICONS.arrow} /></Link>
+        <Link href="/studio" className="btn btn-primary btn-lg">Add yours</Link>
       </div>
 
       <div className="container filter-bar">
@@ -93,8 +93,8 @@ export default function WallGalleryClient({ initialEntries = [], initialTotal = 
         {!loading && !error && !shown.length ? (
           <div className="wall-note">
             <h3>{isEmpty ? 'Nothing up yet' : 'None of these yet'}</h3>
-            <p>{isEmpty ? 'The whole wall’s free. Want to go first?' : 'You could send the first one.'}</p>
-            <Link href={filter === 'all' ? '/studio' : `/studio?mode=${filter}`} className="btn btn-lime">Make a print</Link>
+            <p>{isEmpty ? 'The whole wall is free. Want to go first?' : 'You could send the first one.'}</p>
+            <Link href={filter === 'all' ? '/studio' : `/studio?mode=${filter}`} className="btn btn-primary">Make a print</Link>
           </div>
         ) : null}
         {shown.length ? (

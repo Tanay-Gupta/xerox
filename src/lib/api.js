@@ -97,16 +97,16 @@ async function apiFetch(path, options = {}, timeoutMs = 35000) {
       data = null;
     }
     if (!res.ok) {
-      const msg = (data && (data.detail || data.message)) || `Server returned HTTP ${res.status}`;
+      const msg = (data && (data.detail || data.message)) || 'Something went wrong on my side. Please try again.';
       throw new Error(msg);
     }
     return data;
   } catch (err) {
     if (err && err.name === 'AbortError') {
-      throw new Error('The studio server is waking up from a nap. Please try again in a few seconds!');
+      throw new Error('The cat is still waking up. Try again in a few seconds.');
     }
     if (err instanceof TypeError) {
-      throw new Error('The studio is unreachable right now. Please try again in a minute.');
+      throw new Error('I can’t reach the cat right now. Try again in a minute.');
     }
     throw err;
   } finally {

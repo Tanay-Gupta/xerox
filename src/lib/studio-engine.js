@@ -25,18 +25,18 @@ export function mountStudio(opts = {}) {
        2. STUDIO PRESETS & TEMPLATES
     ========================================================================= */
     const QUOTE_PRESETS = [
-      { label: 'Drink water', text: 'Drink some water, stretch your shoulders, and pet the next cat you see.', author: '— a friendly stranger' },
-      { label: 'Be weird', text: 'Make something weird today. The internet has enough normal things already.', author: '— pawprint club' },
-      { label: 'Small things', text: 'Small things still count. A tiny poem, a blurry photo, a two-minute doodle.', author: '— studio wall' },
-      { label: '2 AM thought', text: 'Do cats think we are just very tall, clumsy roommates who open cans?', author: '— 2:14 AM brain' },
-      { label: 'Good luck', text: 'May your coffee stay warm and your Wi-Fi never drop during a good song.', author: '— wishing you well' }
+      { label: 'Drink water', text: 'Drink some water, stretch your shoulders, and pet the next cat you see.', author: 'a friendly stranger' },
+      { label: 'Be weird', text: 'Make something weird today. The internet has enough normal things already.', author: 'pawprint club' },
+      { label: 'Small things', text: 'Small things still count. A tiny poem, a blurry photo, a quick doodle.', author: 'studio wall' },
+      { label: '2 AM thought', text: 'Do cats think we are just very tall, clumsy roommates who open cans?', author: '2:14 AM brain' },
+      { label: 'Good luck', text: 'May your coffee stay warm and your internet never drop during a good song.', author: 'wishing you well' }
     ];
 
     const POEM_PRESETS = [
       {
         label: 'Small receipt',
         title: 'Small Receipt for Today',
-        body: 'A warm mug on the desk,\na cloud shaped like a loaf,\none small cat asleep on the rug—\nnothing urgent,\neverything enough.'
+        body: 'A warm mug on the desk,\na cloud shaped like a loaf,\none small cat asleep on the rug,\nnothing urgent,\neverything enough.'
       },
       {
         label: 'Rainy bus',
@@ -45,7 +45,7 @@ export function mountStudio(opts = {}) {
       },
       {
         label: 'Paper cat',
-        title: '58 Millimeters',
+        title: 'Paper Cat',
         body: 'No colour ink, just tiny heat,\nblack dots dancing on white sheet.\nTaped beside a stranger\'s sky,\ntwo small worlds saying hi.'
       },
       {
@@ -61,7 +61,7 @@ export function mountStudio(opts = {}) {
         name: 'Things I wish I said',
         heading: 'THINGS I WISH I SAID',
         body: 'Your laugh made that whole awkward Tuesday actually worth it. I hope you are doing great out there.',
-        signoff: '— unsent until now'
+        signoff: 'unsent until now'
       },
       {
         id: 'little-reminder',
@@ -110,7 +110,7 @@ export function mountStudio(opts = {}) {
         name: 'Something for a stranger',
         heading: 'SOMETHING FOR A STRANGER',
         body: 'Hi from another time zone! I am currently listening to rain and wondering what is outside your window.',
-        signoff: '— passing through'
+        signoff: 'passing through'
       }
     ];
 
@@ -135,14 +135,14 @@ export function mountStudio(opts = {}) {
 
       // Quote mode state
       quoteText: 'Drink some water, stretch your shoulders, and pet the next cat you see.',
-      quoteAuthor: '— a friendly stranger',
+      quoteAuthor: 'a friendly stranger',
       quoteFont: 'mono',
       quoteAlign: 'center',
       quoteStamp: 'receipt',
 
       // Poem mode state
       poemTitle: 'Small Receipt for Today',
-      poemBody: 'A warm mug on the desk,\na cloud shaped like a loaf,\none small cat asleep on the rug—\nnothing urgent,\neverything enough.',
+      poemBody: 'A warm mug on the desk,\na cloud shaped like a loaf,\none small cat asleep on the rug,\nnothing urgent,\neverything enough.',
       poemOrnament: 'whiskers',
 
       // Doodle mode state
@@ -197,7 +197,7 @@ export function mountStudio(opts = {}) {
     }
 
     function safeColor(c) {
-      return /^#[0-9A-Fa-f]{3,8}$/.test(String(c || '')) ? c : '#FFF9C7';
+      return /^#[0-9A-Fa-f]{3,8}$/.test(String(c || '')) ? c : '#F4E8D6';
     }
 
     function safeRotation(r) {
@@ -457,24 +457,21 @@ export function mountStudio(opts = {}) {
       ctx.save();
       ctx.strokeStyle = '#151515';
       ctx.lineWidth = Math.max(2, Math.round(2 * S));
-      ctx.setLineDash([Math.round(5 * S), Math.round(4 * S)]);
       ctx.beginPath();
       ctx.moveTo(edge, y);
       ctx.lineTo(W - edge, y);
       ctx.stroke();
-      ctx.setLineDash([]);
 
       ctx.fillStyle = '#151515';
       // Same visual size as before: 12px on 384 (58mm), 16px on 576 (80mm)
       const footPx = Math.round((is58 ? 12 : 16 / 1.5) * S);
       ctx.font = '700 ' + footPx + 'px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
-      ctx.fillText('PAWPRINT CLUB · 2-BIT', edge, y + footPx + Math.round(7 * S));
+      ctx.fillText('PAWPRINT CLUB', edge, y + footPx + Math.round(7 * S));
       ctx.textAlign = 'right';
-      // Local date. toISOString() is UTC and prints yesterday's date in the small hours in India
-      const now = new Date();
-      const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-      ctx.fillText(today + ' · ' + (is58 ? '58MM' : '80MM'), W - edge, y + footPx + Math.round(7 * S));
+      // Local date, written the way people say it: 25 DEC 2026
+      const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase();
+      ctx.fillText(today, W - edge, y + footPx + Math.round(7 * S));
       ctx.restore();
     }
 
@@ -587,8 +584,8 @@ export function mountStudio(opts = {}) {
         ctx.textAlign = 'center';
         if (state.quoteStamp === 'receipt') {
           ctx.font = '700 ' + Math.round(13 * S) + 'px "JetBrains Mono", monospace';
-          ctx.fillText('*** TINY STUDIO DISPATCH ***', W / 2, 34 * S);
-          ctx.fillText('----------------------------', W / 2, 52 * S);
+          ctx.fillText('HELLO FROM THE INTERNET', W / 2, 36 * S);
+          ctx.fillRect(W / 2 - 14 * S, 50 * S, 28 * S, Math.max(2, 2 * S));
         } else if (state.quoteStamp === 'stars') {
           ctx.font = '700 ' + Math.round(16 * S) + 'px "JetBrains Mono", monospace';
           ctx.fillText('★  ✦  ★  ✦  ★', W / 2, 42 * S);
@@ -635,7 +632,7 @@ export function mountStudio(opts = {}) {
         fitFont(ctx, title, '700', Math.round(W * 0.056), Math.round(12 * S), '"Space Grotesk", sans-serif', innerW);
         ctx.fillText(title, W / 2, 46 * S);
 
-        const ornMap = { whiskers: '=^._.^=', flowers: '✿ · ✿ · ✿', minimal: '──────────' };
+        const ornMap = { whiskers: '=^._.^=', flowers: '✿ · ✿ · ✿', minimal: '·  ·  ·' };
         ctx.font = '700 ' + Math.round(14 * S) + 'px "JetBrains Mono", monospace';
         ctx.fillText(ornMap[state.poemOrnament] || '=^._.^=', W / 2, 74 * S);
 
@@ -746,7 +743,7 @@ export function mountStudio(opts = {}) {
       const dw = thermalCanvas.width * scale;
       const dh = thermalCanvas.height * scale;
       cctx.drawImage(thermalCanvas, (384 - dw) / 2, (384 - dh) / 2, dw, dh);
-      creativeCard.style.backgroundColor = '#FFF9C7';
+      creativeCard.style.backgroundColor = '#F4E8D6';
       $('#creativePolaroidCaption').textContent = label;
     }
 
@@ -986,10 +983,13 @@ export function mountStudio(opts = {}) {
     function feedPaper() {
       if (prefersReducedMotion() || state.previewStyle !== 'thermal') return;
       if (feedAnim) feedAnim.cancel();
+      const stage = $('.paper-stage');
+      stage.classList.add('is-feeding');
       feedAnim = $('#thermalPaperWrap').animate(
         [{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }],
-        { duration: 700, easing: 'steps(14, end)' }
+        { duration: 900, easing: 'steps(18, end)' }
       );
+      feedAnim.onfinish = () => stage.classList.remove('is-feeding');
     }
 
     let invalidField = null;
@@ -1102,10 +1102,10 @@ export function mountStudio(opts = {}) {
         isOpeningSubmit = false;
         openBtn.disabled = false;
         openBtn.removeAttribute('aria-busy');
-        openBtn.textContent = 'Looks good, print it';
+        openBtn.textContent = 'Send it to my wall';
       }
 
-      $('#confirmPreviewImg').alt = 'Your print on ' + (state.paperWidthPx === 1200 ? '80' : '58') + ' mm paper';
+      $('#confirmPreviewImg').alt = 'Your print';
       $('#confirmNapNotice').style.display = (opts.isNapping ? opts.isNapping() : false) ? 'block' : 'none';
       openModal($('#submitModal'), $('#submitNickname'), returnFocusEl);
     }
@@ -1192,7 +1192,8 @@ export function mountStudio(opts = {}) {
         });
 
         showSubmitStep('success');
-        $('#successJobId').textContent = res.jobId;
+        const number = String(res.jobId || '').replace(/\D+/g, '');
+        $('#successJobId').textContent = number ? 'Print no. ' + number : '';
         $('#successJobStatus').textContent = statusWords(res.status);
         $('#successReceiptImg').src = activePreviewDataUrl;
 
@@ -1271,11 +1272,11 @@ export function mountStudio(opts = {}) {
     function handleUploadedFile(file) {
       const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
       if (!file || !allowed.includes(file.type)) {
-        showValidation('That’s not a photo I can read. Try a JPG, PNG or WebP.', $('#photoDropzone'));
+        showValidation('That’s not a photo I can read. Try a different one.', $('#photoDropzone'));
         return;
       }
       if (file.size > MAX_UPLOAD_BYTES) {
-        showValidation('That photo’s over 15 MB. A screenshot of it works fine.', $('#photoDropzone'));
+        showValidation('That photo is too big. A screenshot of it works fine.', $('#photoDropzone'));
         return;
       }
       const token = ++photoLoadToken;
@@ -1633,7 +1634,7 @@ export function mountStudio(opts = {}) {
       });
       $('#makeAnotherBtn').addEventListener('click', () => {
         closeModal($('#submitModal'));
-        showToast('Fresh paper’s in.');
+        showToast('Fresh paper is in.');
       });
 
       // Close modals on backdrop click or Escape

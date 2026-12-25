@@ -2,7 +2,7 @@
  * Plain HTML for the print studio and its send dialog. studio-engine.js binds to it by id,
  * so if you rename an id here, rename it there too.
  */
-import { ICONS, calicoSvg, catPrinterSvg } from '@/lib/art';
+import { ICONS, catHtml } from '@/lib/art';
 
 const tab = (mode, label, active) =>
   `<button class="mode-tab${active ? ' active' : ''}" role="tab" aria-selected="${!!active}" data-mode="${mode}" id="tab-${mode}" aria-controls="pane-${mode}" tabindex="${active ? 0 : -1}">${ICONS[mode]}<span>${label}</span></button>`;
@@ -30,7 +30,7 @@ export const STUDIO_HTML = `
     <div class="studio-header">
       <div>
         <h1 class="page-title" tabindex="-1">Make a print</h1>
-        <p class="lede">The preview is exactly what comes out of the printer.</p>
+        <p class="lede">What you see is what the cat prints.</p>
       </div>
       <button type="button" class="btn" id="surpriseStudioBtn">${ICONS.dice} Surprise me</button>
     </div>
@@ -40,7 +40,7 @@ export const STUDIO_HTML = `
       ${tab('quote', 'Words')}
       ${tab('poem', 'Poem')}
       ${tab('doodle', 'Doodle')}
-      ${tab('template', 'Templates')}
+      ${tab('template', 'Cards')}
     </div>
 
     <div class="studio-grid">
@@ -51,13 +51,13 @@ export const STUDIO_HTML = `
             <div class="dropzone" id="photoDropzone" tabindex="0" role="button" aria-label="Choose a photo" aria-describedby="dropzoneHint">
               <input type="file" id="photoFileInput" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none" tabindex="-1" aria-hidden="true" />
               <span class="dropzone-icon">${ICONS.upload}</span>
-              <strong>Drop a photo here, or tap to choose one</strong>
-              <span id="dropzoneHint">JPG, PNG or WebP, up to 15 MB. It stays on your device until you hit send.</span>
+              <strong>Choose a photo</strong>
+              <span id="dropzoneHint">Or drop one here. Nothing is shared until you send it.</span>
             </div>
           </div>
 
           <div class="field-group">
-            <div class="field-label"><span>Or try one of these</span></div>
+            <div class="field-label"><span>Just looking? Try one of these</span></div>
             <div class="sample-thumbs" role="group" aria-label="Sample photos">
               ${sample(0, 'sunny-cat.jpg', 'Sleepy cat', 'Use the photo of a cat asleep on a windowsill')}
               ${sample(1, 'cafe-table.jpg', 'Coffee', 'Use the photo of a coffee and a croissant')}
@@ -71,19 +71,19 @@ export const STUDIO_HTML = `
           </div>
 
           <details class="advanced-disclosure">
-            <summary>Crop, rotate and contrast<i aria-hidden="true"></i></summary>
+            <summary>Adjust the photo<i aria-hidden="true"></i></summary>
             <div class="advanced-disclosure-body">
               <div class="slider-grid">
                 ${slider('photoZoom', 'Zoom', 100, 220, 100)}
                 ${slider('photoContrast', 'Contrast', 60, 180, 115)}
-                ${slider('photoPanX', 'Left and right', -50, 50, 0)}
-                ${slider('photoPanY', 'Up and down', -50, 50, 0)}
+                ${slider('photoPanX', 'Move sideways', -50, 50, 0)}
+                ${slider('photoPanY', 'Move up or down', -50, 50, 0)}
               </div>
               <div class="tune-row">
-                <div class="segmented" id="ditherModeGroup" role="group" aria-label="Dot style">
-                  <button type="button" class="active" data-dither="floyd">Fine dots</button>
-                  <button type="button" data-dither="atkinson">Soft dots</button>
-                  <button type="button" data-dither="threshold">No dots</button>
+                <div class="segmented" id="ditherModeGroup" role="group" aria-label="Look">
+                  <button type="button" class="active" data-dither="floyd">Detailed</button>
+                  <button type="button" data-dither="atkinson">Soft</button>
+                  <button type="button" data-dither="threshold">Bold</button>
                 </div>
                 <div class="tune-actions">
                   <button type="button" class="btn btn-icon btn-sm" id="rotateLeftBtn" aria-label="Rotate left">${ICONS.rotateLeft}</button>
@@ -106,7 +106,7 @@ export const STUDIO_HTML = `
           </div>
           <div class="field-group">
             ${label('quoteAuthorInput', 'Sign it (optional)', 'quoteAuthorCount')}
-            <input type="text" id="quoteAuthorInput" class="input" maxlength="40" value="— a friendly stranger" placeholder="someone in Lisbon" />
+            <input type="text" id="quoteAuthorInput" class="input" maxlength="40" value="a friendly stranger" placeholder="someone in Lisbon" />
           </div>
           <div class="field-row">
             <div class="field-group">
@@ -147,7 +147,7 @@ export const STUDIO_HTML = `
             <label class="field-label" for="poemBodyInput"><span>Your poem</span><span class="field-counter" id="poemBodyCount" aria-live="polite"></span></label>
             <textarea id="poemBodyInput" class="input" rows="7" maxlength="320" placeholder="Up to 12 short lines">A warm mug on the desk,
 a cloud shaped like a loaf,
-one small cat asleep on the rug—
+one small cat asleep on the rug,
 nothing urgent,
 everything enough.</textarea>
           </div>
@@ -160,7 +160,7 @@ everything enough.</textarea>
             <div class="preset-chips" id="poemOrnamentGroup" role="group" aria-label="Ornament">
               <button type="button" class="chip active" data-ornament="whiskers" aria-label="Cat face">=^._.^=</button>
               <button type="button" class="chip" data-ornament="flowers" aria-label="Flowers">✿ · ✿ · ✿</button>
-              <button type="button" class="chip" data-ornament="minimal" aria-label="Plain line">────────</button>
+              <button type="button" class="chip" data-ornament="minimal" aria-label="Three dots">·  ·  ·</button>
             </div>
           </div>
         </div>
@@ -188,7 +188,7 @@ everything enough.</textarea>
               <button type="button" class="chip" data-stamp-draw="paw">Paw</button>
               <button type="button" class="chip" data-stamp-draw="star">Star</button>
             </div>
-            <p class="field-help" id="doodleHelp">Draw with your mouse, pen or finger. Stamps work from the keyboard too.</p>
+            <p class="field-help" id="doodleHelp">Draw with your finger, a pen or the mouse.</p>
           </div>
           <div class="field-group">
             ${label('doodleCaptionInput', 'Give it a name', 'doodleCaptionCount')}
@@ -202,7 +202,7 @@ everything enough.</textarea>
               <span>Pick one and make it yours</span>
               <button type="button" class="btn btn-sm" id="randomTemplateBtn">${ICONS.dice} Shuffle</button>
             </div>
-            <div class="template-grid" id="templateGrid" role="group" aria-label="Templates"></div>
+            <div class="template-grid" id="templateGrid" role="group" aria-label="Cards"></div>
           </div>
           <div class="field-group">
             ${label('templateHeadingInput', 'Heading', 'templateHeadingCount')}
@@ -226,9 +226,9 @@ everything enough.</textarea>
             <button type="button" class="active" data-preview="thermal">On paper</button>
             <button type="button" data-preview="polaroid">In colour</button>
           </div>
-          <div class="segmented" id="paperWidthToggle" role="group" aria-label="Paper width">
-            <button type="button" class="active" data-width="800">58 mm</button>
-            <button type="button" data-width="1200">80 mm</button>
+          <div class="segmented" id="paperWidthToggle" role="group" aria-label="Paper size">
+            <button type="button" class="active" data-width="800">Small</button>
+            <button type="button" data-width="1200">Wide</button>
           </div>
         </div>
 
@@ -238,7 +238,7 @@ everything enough.</textarea>
               <canvas id="thermalPreviewCanvas" width="800" height="1040" role="img" aria-label="Print preview"></canvas>
             </div>
           </div>
-          <div class="stage-printer">${catPrinterSvg('studio', 204)}</div>
+          <div class="stage-printer">${catHtml({ eager: true })}</div>
 
           <div class="creative-polaroid-card" id="creativePolaroidCard" style="display:none">
             <canvas id="creativePreviewCanvas" width="384" height="384" role="img" aria-label="Colour preview"></canvas>
@@ -246,20 +246,20 @@ everything enough.</textarea>
           </div>
           <div class="frame-picker" id="framePicker" hidden>
             <div class="swatch-row" id="frameColorSwatches" role="group" aria-label="Frame colour">
-              ${swatch('#FFFFFF', 'White', true)}${swatch('#FFF9C7', 'Yellow')}${swatch('#C9F04B', 'Lime')}${swatch('#EF8CDE', 'Pink')}${swatch('#61A9F5', 'Blue')}${swatch('#FFB644', 'Orange')}
+              ${swatch('#FFFFFF', 'White', true)}${swatch('#F4E8D6', 'Cream')}${swatch('#F2C4A9', 'Peach')}${swatch('#D8DCCB', 'Sage')}${swatch('#CFD6DE', 'Mist')}${swatch('#2B2725', 'Black')}
             </div>
-            <p>Colour is only for fun here. The real print is black and white.</p>
+            <p>Colour is just for fun. The real print is black and white.</p>
           </div>
         </div>
 
         <div class="validation-box" id="studioValidationBox" role="alert"></div>
-        <button type="button" class="btn btn-coral btn-lg btn-block" id="openSubmitBtn">Looks good, print it</button>
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="openSubmitBtn">Send it to my wall</button>
         </div>
       </aside>
     </div>
   </div>
 
-  <button type="button" class="btn btn-ink preview-jump" id="jumpToPreviewBtn">See your print</button>
+  <button type="button" class="btn btn-primary preview-jump" id="jumpToPreviewBtn">See your print</button>
 </div>`;
 
 export const SUBMIT_MODAL_HTML = `
@@ -268,10 +268,10 @@ export const SUBMIT_MODAL_HTML = `
     <button type="button" class="btn btn-icon btn-sm modal-close" id="closeSubmitModal" aria-label="Close">${ICONS.close}</button>
 
     <div id="submitStepConfirm">
-      <h2 id="submitModalTitle">This is what I’ll print</h2>
+      <h2 id="submitModalTitle">Ready to send?</h2>
       <div class="confirm-paper"><img id="confirmPreviewImg" alt="Your print" /></div>
       <div class="nap-notice" id="confirmNapNotice" style="display:none">
-        The printer’s asleep right now. Your print will wait in line and come out when it wakes up.
+        The cat’s asleep right now. Yours will wait in line and print when it wakes up.
       </div>
       <div class="field-row">
         <div class="field-group">
@@ -283,31 +283,31 @@ export const SUBMIT_MODAL_HTML = `
           <input type="text" id="submitCountry" class="input" maxlength="28" placeholder="Kyoto" />
         </div>
       </div>
-      <p class="field-help">Everyone can see the wall, so keep private things private.</p>
+      <p class="field-help">Everyone can see the wall, so nothing private please.</p>
       <div class="validation-box" id="submitErrorBox" role="alert"></div>
       <div class="modal-actions">
         <button type="button" class="btn" id="cancelSubmitBtn">Keep editing</button>
-        <button type="button" class="btn btn-lime" id="confirmSendBtn">Send it</button>
+        <button type="button" class="btn btn-primary" id="confirmSendBtn">Send it</button>
       </div>
     </div>
 
     <div id="submitStepLoading" class="send-step" style="display:none" role="status" aria-live="polite">
-      <div class="send-cat">${calicoSvg('send')}</div>
+      <div class="send-cat">${catHtml({ eager: true })}</div>
       <h2>Sending it over…</h2>
-      <p>If the server was asleep this can take a few seconds.</p>
+      <p>This can take a few seconds.</p>
     </div>
 
     <div id="submitStepSuccess" class="send-step" style="display:none" aria-live="polite">
       <div class="done-stage">
         <div class="done-feed"><div class="done-paper" id="slidingReceiptBox"><img id="successReceiptImg" alt="Your print" /></div></div>
-        ${catPrinterSvg('done')}
+        <div class="art-cat is-happy">${catHtml({ eager: true })}</div>
       </div>
       <h2>Got it, thank you!</h2>
-      <p>It’s on the online wall already. The paper copy is next.</p>
+      <p>It’s up on the wall here already. The real one prints next.</p>
       <p class="job-line"><span id="successJobId"></span><b id="successJobStatus" aria-live="polite"></b></p>
       <div class="modal-actions">
         <button type="button" class="btn" id="makeAnotherBtn">Make another</button>
-        <button type="button" class="btn btn-lime" id="goToWallAfterSubmit">See it on the wall</button>
+        <button type="button" class="btn btn-primary" id="goToWallAfterSubmit">See it on the wall</button>
       </div>
     </div>
   </div>

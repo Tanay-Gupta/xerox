@@ -10,9 +10,9 @@ import { ToastProvider } from '@/components/ToastProvider';
 import { OWNER, SITE_URL as siteUrl } from '@/lib/site';
 
 const DESCRIPTION =
-  'Send me a photo, a doodle or a few words. A tiny cat printer on my desk prints it, and I tape it up on my wall at home.';
+  'Send me a photo, a doodle or a few words. My little cat printer prints it and I stick it up on my wall at home.';
 
-export const viewport = { themeColor: '#C9F04B' };
+export const viewport = { themeColor: '#f3e6d5' };
 
 export const metadata = {
   metadataBase: new URL(siteUrl),
@@ -21,19 +21,19 @@ export const metadata = {
     template: '%s | Pawprint Club'
   },
   description: DESCRIPTION,
-  keywords: ['thermal printer', 'cat printer', 'internet art project', 'print on my wall', 'indie web', 'pawprint club'],
+  keywords: ['cat printer', 'print on my wall', 'send a print', 'internet wall', 'pawprint club'],
   authors: [{ name: OWNER.name, url: OWNER.portfolio }],
   creator: OWNER.name,
   openGraph: {
     type: 'website',
     url: siteUrl,
     siteName: 'Pawprint Club',
-    title: 'The internet is big. My wall isn’t.',
+    title: 'Put something on my wall.',
     description: DESCRIPTION
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'The internet is big. My wall isn’t.',
+    title: 'Put something on my wall.',
     description: DESCRIPTION
   },
   alternates: { canonical: '/' }
@@ -49,7 +49,7 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
-          href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Caveat:wght@700&family=JetBrains+Mono:wght@500;700&family=Onest:wght@400..800&family=Space+Grotesk:wght@700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=SN+Pro:wght@400..900&family=Caveat:wght@700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@700&display=swap"
           rel="stylesheet"
         />
       </head>
