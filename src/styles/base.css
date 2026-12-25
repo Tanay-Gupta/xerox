@@ -48,6 +48,10 @@ body {
   font: 450 1.0625rem/1.55 var(--font); -webkit-font-smoothing: antialiased; overflow-x: clip;
 }
 body.modal-open { overflow: hidden; }
+/* Prints wait tilted and invisible until they scroll into view. Without this they stick out past the
+   edge, and phones let you slide the page sideways to them. (On body it doesn't count: browsers
+   hand that one over to the window.) */
+main { overflow-x: clip; }
 
 h1, h2, h3 { margin: 0; font-weight: 800; line-height: 1.04; letter-spacing: -.032em; text-wrap: balance; }
 h3 { letter-spacing: -.02em; line-height: 1.15; }
