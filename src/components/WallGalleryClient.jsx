@@ -9,6 +9,7 @@ import WallCard from '@/components/WallCard';
 import WallDetailModal from '@/components/WallDetailModal';
 import { WallError, WallSkeleton } from '@/components/WallNotice';
 import { ICONS } from '@/lib/art';
+import { pageWidth } from '@/lib/screen';
 import { useOpenPrint, useWall } from '@/lib/use-wall';
 
 const FILTERS = [
@@ -23,7 +24,7 @@ const FILTERS = [
 /* How many columns fit. Prints are dealt out left to right, so the newest are always on top
    and nothing jumps between columns while images load. */
 const BREAKPOINTS = [[1240, 5], [960, 4], [640, 3]];
-const columnsNow = () => BREAKPOINTS.find(([w]) => window.innerWidth >= w)?.[1] ?? 2;
+const columnsNow = () => BREAKPOINTS.find(([w]) => pageWidth() >= w)?.[1] ?? 2;
 const onResize = (cb) => {
   window.addEventListener('resize', cb);
   return () => window.removeEventListener('resize', cb);

@@ -5,6 +5,7 @@ import Art from '@/components/Art';
 import { PrintPaper, describePrint } from '@/components/WallCard';
 import { ICONS } from '@/lib/art';
 import { tapeFor } from '@/lib/presets';
+import { pageZoom } from '@/lib/screen';
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -28,8 +29,9 @@ export default function WallDetailModal({ item, origin, onClose, onStep }) {
     const from = origin.getBoundingClientRect();
     const to = printRef.current.getBoundingClientRect();
     if (!to.width) return;
-    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
-    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    const zoom = pageZoom();
+    const dx = (from.left + from.width / 2 - (to.left + to.width / 2)) / zoom;
+    const dy = (from.top + from.height / 2 - (to.top + to.height / 2)) / zoom;
     printRef.current.animate(
       [
         { transform: `translate(${dx}px, ${dy}px) scale(${(from.width / to.width).toFixed(3)}) rotate(${getComputedStyle(origin).getPropertyValue('--rot') || '0deg'})` },

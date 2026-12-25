@@ -6,9 +6,10 @@ import Link from 'next/link';
 import Art from '@/components/Art';
 import HeroStatus from '@/components/HeroStatus';
 import { ICONS } from '@/lib/art';
+import { SQUEEZED, pageZoom } from '@/lib/screen';
 import { DRAFT_KEY } from '@/lib/site';
 
-const PHONE = '(max-width: 860px) and (orientation: portrait)';
+const PHONE = `(max-width: 860px) and (orientation: portrait), ${SQUEEZED}`;
 const MAX_CHARS = 60;
 const PURRS = ['prrr', 'mrow?', 'prrrrrr', 'hehe', 'again!'];
 
@@ -42,8 +43,9 @@ function TapedSlip({ print }) {
     const el = ref.current;
     if (!print.from || calm()) return;
     const to = el.getBoundingClientRect();
-    const dx = print.from.left + print.from.width / 2 - (to.left + to.width / 2);
-    const dy = print.from.top + print.from.height / 2 - (to.top + to.height / 2);
+    const zoom = pageZoom();
+    const dx = (print.from.left + print.from.width / 2 - (to.left + to.width / 2)) / zoom;
+    const dy = (print.from.top + print.from.height / 2 - (to.top + to.height / 2)) / zoom;
     el.animate(
       [
         { transform: `perspective(900px) translate(${dx}px, ${dy}px) rotate(0deg)`, easing: 'cubic-bezier(.4,0,.3,1)' },

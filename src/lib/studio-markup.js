@@ -17,9 +17,14 @@ const slider = (id, text, min, max, value) => `
   </div>`;
 
 const sample = (i, src, name, alt) => `
-  <button type="button" class="sample-thumb-btn${i === 0 ? ' active' : ''}" data-sample="${i}" aria-label="${alt}">
+  <button type="button" class="sample-thumb-btn" data-sample="${i}" aria-label="${alt}">
     <img src="/samples/${src}" alt="" width="600" height="600" /><span>${name}</span>
   </button>`;
+
+const tool = (id, name) => `<button type="button" data-tool="${id}">${ICONS[id]}<span>${name}</span></button>`;
+
+const stampAct = (id, name, icon) =>
+  `<button type="button" class="btn btn-icon btn-sm" data-act="${id}" aria-label="${name}" title="${name}" disabled>${ICONS[icon]}</button>`;
 
 const swatch = (color, name, active) =>
   `<button type="button" class="swatch-btn${active ? ' active' : ''}" data-color="${color}" style="background:${color}" aria-label="${name} frame"></button>`;
@@ -32,7 +37,7 @@ export const STUDIO_HTML = `
         <h1 class="page-title" tabindex="-1">Make a print</h1>
         <p class="lede">What you see is what the cat prints.</p>
       </div>
-      <button type="button" class="btn" id="surpriseStudioBtn">${ICONS.dice} Surprise me</button>
+      <button type="button" class="btn" id="surpriseStudioBtn" aria-label="Surprise me">${ICONS.dice}<span>Surprise me</span></button>
     </div>
 
     <div class="mode-tabs" role="tablist" aria-label="What to print">
@@ -50,9 +55,12 @@ export const STUDIO_HTML = `
           <div class="field-group">
             <div class="dropzone" id="photoDropzone" tabindex="0" role="button" aria-label="Choose a photo" aria-describedby="dropzoneHint">
               <input type="file" id="photoFileInput" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none" tabindex="-1" aria-hidden="true" />
-              <span class="dropzone-icon">${ICONS.upload}</span>
-              <strong>Choose a photo</strong>
-              <span id="dropzoneHint">Or drop one here. Nothing is shared until you send it.</span>
+              <img class="dropzone-photo" id="dropzonePhoto" alt="" hidden />
+              <span class="dropzone-fan" aria-hidden="true">
+                <img src="/samples/cafe-table.jpg" alt="" width="600" height="600" /><img src="/samples/brick-bike.jpg" alt="" width="600" height="600" /><i>${ICONS.photo}</i>
+              </span>
+              <span class="btn btn-primary btn-lg dropzone-btn">${ICONS.upload}<b id="dropzoneLabel">Choose a photo</b></span>
+              <span id="dropzoneHint"><span class="if-mouse">Or drop one here. </span>Nothing is shared until you send it.</span>
             </div>
           </div>
 
@@ -67,7 +75,7 @@ export const STUDIO_HTML = `
 
           <div class="field-group">
             ${label('photoCaptionInput', 'Caption', 'photoCaptionCount')}
-            <input type="text" id="photoCaptionInput" class="input" maxlength="80" value="afternoon sunbeam!" placeholder="A few words under the photo, if you like" />
+            <input type="text" id="photoCaptionInput" class="input" maxlength="80" placeholder="A few words under the photo, if you like" />
           </div>
 
           <details class="advanced-disclosure">
@@ -166,29 +174,43 @@ everything enough.</textarea>
         </div>
 
         <div class="mode-pane" id="pane-doodle" role="tabpanel" aria-labelledby="tab-doodle" style="display:none" hidden>
-          <div class="doodle-toolbar" role="toolbar" aria-label="Drawing tools">
-            <div class="segmented" role="group" aria-label="Pen">
-              <button type="button" class="active" data-tool="pen">Pen</button>
-              <button type="button" data-tool="marker">Marker</button>
-              <button type="button" data-tool="stipple">Dots</button>
-              <button type="button" data-tool="eraser">Eraser</button>
+          <div class="doodle-top">
+            <div class="segmented" role="group" aria-label="What to do on the paper">
+              <button type="button" data-doing="draw">${ICONS.doodle}Draw</button>
+              <button type="button" data-doing="stamp">${ICONS.stamp}Stamps</button>
             </div>
             <div class="tune-actions">
-              <button type="button" class="btn btn-sm" id="doodleUndoBtn">Undo</button>
+              <button type="button" class="btn btn-icon btn-sm" id="doodleUndoBtn" aria-label="Undo">${ICONS.undo}</button>
+              <button type="button" class="btn btn-icon btn-sm" id="doodleRedoBtn" aria-label="Redo">${ICONS.redo}</button>
               <button type="button" class="btn btn-sm" id="doodleClearBtn">Clear</button>
             </div>
           </div>
-          <div class="doodle-stage">
-            <canvas id="doodleCanvas" width="360" height="360" role="img" aria-label="Drawing area" aria-describedby="doodleHelp"></canvas>
-          </div>
-          <div class="field-group">
-            <div class="field-label"><span>Stamps</span></div>
-            <div class="preset-chips" role="group" aria-label="Stamps">
-              <button type="button" class="chip" data-stamp-draw="cat">Cat</button>
-              <button type="button" class="chip" data-stamp-draw="paw">Paw</button>
-              <button type="button" class="chip" data-stamp-draw="star">Star</button>
+          <div class="doodle-desk">
+            <div class="doodle-stage">
+              <div class="doodle-paper">
+                <canvas id="doodleCanvas" width="720" height="720" tabindex="0" role="img" aria-label="Your drawing" aria-describedby="doodleHelpDraw doodleHelpStamp"></canvas>
+                <i class="stamp-frame" id="stampFrame" hidden></i>
+                <i class="stamp-grip" id="stampGrip" hidden>${ICONS.rotateRight}</i>
+              </div>
             </div>
-            <p class="field-help" id="doodleHelp">Draw with your finger, a pen or the mouse.</p>
+            <div class="doodle-panel for-draw">
+              <div class="tool-row" role="group" aria-label="Pens">
+                ${tool('pen', 'Pen')}${tool('brush', 'Brush')}${tool('shade', 'Shade')}${tool('dots', 'Dots')}${tool('eraser', 'Eraser')}
+              </div>
+              <div class="weight-row" role="group" aria-label="Thickness">
+                <button type="button" data-weight="0" aria-label="Thin"><i></i></button>
+                <button type="button" data-weight="1" aria-label="Medium"><i></i></button>
+                <button type="button" data-weight="2" aria-label="Thick"><i></i></button>
+              </div>
+              <p class="field-help" id="doodleHelpDraw">Draw with your finger, a pen or the mouse.</p>
+            </div>
+            <div class="doodle-panel for-stamp">
+              <div class="act-row" role="group" aria-label="Change the picked stamp">
+                ${stampAct('smaller', 'Smaller', 'minus')}${stampAct('bigger', 'Bigger', 'plus')}${stampAct('turn', 'Turn', 'rotateRight')}${stampAct('flip', 'Flip', 'flip')}${stampAct('remove', 'Remove', 'trash')}
+              </div>
+              <div class="stamp-tray" id="stampTray" role="group" aria-label="Stamps"></div>
+              <p class="field-help" id="doodleHelpStamp">Drag a stamp anywhere you like. Pull its corner to resize or turn it. Tap an empty spot to stamp another.</p>
+            </div>
           </div>
           <div class="field-group">
             ${label('doodleCaptionInput', 'Give it a name', 'doodleCaptionCount')}
@@ -233,6 +255,7 @@ everything enough.</textarea>
         </div>
 
         <div class="paper-stage">
+          <span class="example-tag" id="exampleTag">Just an example</span>
           <div class="paper-feed">
             <div class="thermal-paper-wrap" id="thermalPaperWrap">
               <canvas id="thermalPreviewCanvas" width="800" height="1040" role="img" aria-label="Print preview"></canvas>
