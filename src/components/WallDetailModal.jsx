@@ -1,74 +1,101 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { safeImageSrc } from '@/lib/presets';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import Art from '@/components/Art';
+import { PrintPaper, describePrint } from '@/components/WallCard';
+import { ICONS } from '@/lib/art';
+import { tapeFor } from '@/lib/presets';
 
-/** Port of #wallDetailModal + openWallDetailModal() from the original index.html. */
-export default function WallDetailModal({ item, onClose }) {
-  const closeRef = useRef(null);
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-  useEffect(() => {
-    if (!item) return undefined;
-    const returnFocus = document.activeElement;
+/**
+ * Close-up of one print. A native <dialog> gives us the focus trap, Escape and the inert
+ * page behind it. The print lifts off the wall from wherever `origin` was.
+ */
+export default function WallDetailModal({ item, origin, onClose, onStep }) {
+  const dialogRef = useRef(null);
+  const printRef = useRef(null);
+  const closing = useRef(false);
+
+  useIsoLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!item || dialog.open) return;
+    closing.current = false;
+    dialog.showModal();
     document.body.classList.add('modal-open');
-    closeRef.current?.focus({ preventScroll: true });
-    const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.classList.remove('modal-open');
-      if (returnFocus && document.contains(returnFocus)) returnFocus.focus({ preventScroll: true });
-    };
-  }, [item, onClose]);
+    if (calm() || !origin) return;
+    const from = origin.getBoundingClientRect();
+    const to = printRef.current.getBoundingClientRect();
+    if (!to.width) return;
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    printRef.current.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(${(from.width / to.width).toFixed(3)}) rotate(${getComputedStyle(origin).getPropertyValue('--rot') || '0deg'})` },
+        { transform: 'none' }
+      ],
+      { duration: 620, easing: 'cubic-bezier(.2, .9, .2, 1)' }
+    );
+  }, [item, origin]);
 
-  const imgUrl = item ? safeImageSrc(item.thermalDataUrl) : '';
-  const extra = item ? item.signoff || item.author || '' : '';
+  // Safety net for leaving the page with the dialog open
+  useEffect(() => () => document.body.classList.remove('modal-open'), []);
+
+  const close = useCallback(() => {
+    const dialog = dialogRef.current;
+    if (!dialog.open || closing.current) return;
+    closing.current = true;
+    const finish = () => {
+      dialog.close();
+      document.body.classList.remove('modal-open');
+      onClose();
+    };
+    if (calm()) finish();
+    else dialog.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).finished.then((a) => { finish(); a.cancel(); }, finish);
+  }, [onClose]);
 
   return (
-    <div
-      className={`modal-backdrop${item ? ' open' : ''}`}
-      id="wallDetailModal"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      className="print-dialog"
       aria-labelledby="wallDetailTitle"
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) close();
+      }}
+      onKeyDown={(e) => {
+        if (!onStep) return;
+        if (e.key === 'ArrowRight') onStep(1);
+        if (e.key === 'ArrowLeft') onStep(-1);
       }}
     >
       {item ? (
-        <div className="modal-card">
-          <button ref={closeRef} type="button" className="modal-close" id="closeWallDetailModal" aria-label="Close print details" onClick={onClose}>✕</button>
-          <span className="nb-badge" id="wallDetailBadge" style={{ background: 'var(--yellow)', marginBottom: '10px' }}>
-            {String(item.type || 'print').toUpperCase()} · {item.id}
-          </span>
-          <h2 id="wallDetailTitle" style={{ fontSize: '1.4rem', marginBottom: '14px' }}>{item.title || item.caption || 'Wall Print'}</h2>
-          <div id="wallDetailBody" style={{ marginBottom: '16px' }}>
-            {imgUrl ? (
-              <div style={{ display: 'flex', justifyContent: 'center' }}>
-                <img
-                  src={imgUrl}
-                  alt={'Thermal print: ' + (item.title || 'wall print')}
-                  style={{ maxWidth: '280px', width: '100%', maxHeight: '60vh', objectFit: 'contain', border: '2px solid #151515', boxShadow: '4px 4px 0 #151515' }}
-                />
-              </div>
-            ) : item.body ? (
-              <div style={{ background: '#FFFFFF', border: '2px solid #151515', padding: '18px', whiteSpace: 'pre-line', fontFamily: 'var(--font-mono)', fontSize: '0.92rem', overflowWrap: 'anywhere' }}>
-                {item.body}
-                {extra ? <div style={{ textAlign: 'right', fontWeight: 700, marginTop: '10px' }}>{extra}</div> : null}
-              </div>
-            ) : (
-              <div style={{ background: '#FFFFFF', border: '2px solid #151515', padding: '18px', textAlign: 'center' }} className="hand-note">{item.title}</div>
-            )}
+        <div className="print-dialog-inner">
+          <div className="print-big" ref={printRef} style={{ '--tape': tapeFor(item) }}>
+            <i className="tape" aria-hidden="true" />
+            <PrintPaper key={item.id} item={item} eager />
           </div>
-          <div className="mono" id="wallDetailMeta" style={{ background: 'var(--white)', border: 'var(--border)', borderRadius: '10px', padding: '12px', fontSize: '0.78rem' }}>
-            <div><strong>Sent by:</strong> {item.nickname} ({item.country})</div>
-            <div><strong>Pinned:</strong> {item.createdAt}</div>
-            <div><strong>Job ID:</strong> {item.id} · Thermal {Number(item.paperWidthPx) >= 576 ? '80mm' : '58mm'} · 2-bit 4-shade B&amp;W</div>
+          <div className="print-info">
+            <h2 id="wallDetailTitle">{describePrint(item)}</h2>
+            <p>
+              From <b>{item.nickname || 'someone'}</b>
+              {item.country ? <>, {item.country}</> : null}
+              {item.createdAt ? <span>{item.createdAt}</span> : null}
+            </p>
+            {onStep ? (
+              <div className="print-steps">
+                <button type="button" className="btn btn-icon flip" aria-label="Previous print" onClick={() => onStep(-1)}><Art svg={ICONS.arrow} /></button>
+                <button type="button" className="btn btn-icon" aria-label="Next print" onClick={() => onStep(1)}><Art svg={ICONS.arrow} /></button>
+              </div>
+            ) : null}
           </div>
+          <button type="button" className="btn btn-icon print-close" aria-label="Close" onClick={close}><Art svg={ICONS.close} /></button>
         </div>
       ) : null}
-    </div>
+    </dialog>
   );
 }

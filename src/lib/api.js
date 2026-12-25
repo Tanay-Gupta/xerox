@@ -18,6 +18,9 @@ const memCache = {
   status: null  // { data, expiresAt }
 };
 
+// The wall reload that runs right after someone sends a print
+let wallRefresh = null;
+
 function readCache(memKey, storageKey) {
   const now = Date.now();
   if (memCache[memKey] && memCache[memKey].expiresAt > now) {
@@ -54,7 +57,10 @@ function writeCache(memKey, storageKey, data) {
 
 export function seedWallCache(wallPayload) {
   if (!wallPayload || !Array.isArray(wallPayload.entries)) return;
-  if (!readCache('wall', WALL_STORAGE_KEY)) {
+  // The server-rendered page can be a minute old, so it must not replace a newer copy
+  if (wallRefresh) return;
+  const cached = readCache('wall', WALL_STORAGE_KEY);
+  if (!cached || wallPayload.total > cached.total) {
     writeCache('wall', WALL_STORAGE_KEY, wallPayload);
   }
 }
@@ -91,16 +97,16 @@ async function apiFetch(path, options = {}, timeoutMs = 35000) {
       data = null;
     }
     if (!res.ok) {
-      const msg = (data && (data.detail || data.message)) || `Server returned HTTP ${res.status}`;
+      const msg = (data && (data.detail || data.message)) || 'Something went wrong on my side. Please try again.';
       throw new Error(msg);
     }
     return data;
   } catch (err) {
     if (err && err.name === 'AbortError') {
-      throw new Error('The studio server is waking up from a nap. Please try again in a few seconds!');
+      throw new Error('The cat is still waking up. Try again in a few seconds.');
     }
     if (err instanceof TypeError) {
-      throw new Error('The studio is unreachable right now. Please try again in a minute.');
+      throw new Error('I can’t reach the cat right now. Try again in a minute.');
     }
     throw err;
   } finally {
@@ -122,6 +128,7 @@ export async function getWallEntries({ force = false } = {}) {
   if (!force) {
     const cached = readCache('wall', WALL_STORAGE_KEY);
     if (cached) return cached;
+    if (wallRefresh) return wallRefresh;
   }
   const data = await apiFetch('/api/wall?filter=all&limit=60', { method: 'GET' });
   const normalized = {
@@ -166,6 +173,10 @@ export async function submitPrint(payload) {
       invalidateClientCache();
     }
     memCache.status = null;
+
+    // Then fetch the real thing, so "See it on the wall" always has the new print on it
+    wallRefresh = getWallEntries({ force: true }).finally(() => { wallRefresh = null; });
+    wallRefresh.catch(() => {});
   }
 
   return data;

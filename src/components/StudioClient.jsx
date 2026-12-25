@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useToast } from '@/components/ToastProvider';
 import { STUDIO_HTML, SUBMIT_MODAL_HTML } from '@/lib/studio-markup';
 import { mountStudio } from '@/lib/studio-engine';
+import { DRAFT_KEY } from '@/lib/site';
 import { getStudioSnapshot, refreshStudioStatus } from '@/lib/studio-status';
 
 const VALID_MODES = ['photo', 'quote', 'poem', 'doodle', 'template'];
@@ -25,16 +26,25 @@ const StudioHost = memo(function StudioHost({ hostRef }) {
   return <div ref={hostRef} dangerouslySetInnerHTML={STUDIO_MARKUP} suppressHydrationWarning />;
 });
 
-/**
- * Print Creation Studio — renders the exact markup from the original index.html
- * and binds the original studio engine to it (see src/lib/studio-engine.js).
- */
+/** Reads (and clears) the words someone typed into the printer on the home page. */
+function takeDraft() {
+  try {
+    const text = window.sessionStorage.getItem(DRAFT_KEY) || '';
+    window.sessionStorage.removeItem(DRAFT_KEY);
+    return text.slice(0, 260);
+  } catch {
+    return '';
+  }
+}
+
+/** The print studio. React renders the markup once, then src/lib/studio-engine.js runs it. */
 export default function StudioClient() {
   const rootRef = useRef(null);
   const studioRef = useRef(null);
   const router = useRouter();
   const searchParams = useSearchParams();
   const { showToast } = useToast();
+  const draftRef = useRef(null); // survives Strict Mode's second mount
   const toastRef = useRef(showToast);
   toastRef.current = showToast;
 
@@ -48,15 +58,17 @@ export default function StudioClient() {
     // Fresh DOM on every mount so listeners are never bound twice (React Strict Mode safe)
     root.innerHTML = STUDIO_HTML;
 
-    // The submission modal lives outside <main>, exactly like the original
-    // (openModal() marks <main>, header and footer as inert while it's open).
+    // The send dialog lives outside <main>, because openModal() makes <main>,
+    // the header and the footer inert while it's open.
     const modalHost = document.createElement('div');
     modalHost.innerHTML = SUBMIT_MODAL_HTML;
     document.body.appendChild(modalHost);
 
     const initialMode = VALID_MODES.includes(modeParam) ? modeParam : 'photo';
+    draftRef.current ??= initialMode === 'quote' ? takeDraft() : '';
     const studio = mountStudio({
       initialMode,
+      initialText: draftRef.current,
       surprise: surpriseParam,
       showToast: (msg) => toastRef.current(msg),
       isNapping: () => getStudioSnapshot().status?.available === false,
@@ -87,7 +99,7 @@ export default function StudioClient() {
   }, [modeParam, surpriseParam]);
 
   return (
-    <section id="view-studio" className="view-section" aria-label="Print Creation Studio">
+    <section id="view-studio" className="view-section" aria-label="Print studio">
       <StudioHost hostRef={rootRef} />
     </section>
   );
