@@ -1,12 +1,12 @@
-.story { padding-top: calc(var(--nav) + clamp(36px, 6vw, 88px)); }
+.story { padding-top: calc(var(--nav) + clamp(36px, calc(6 * var(--vw)), 88px)); }
 .story .page-title { max-width: 10em; }
-.story-photo { margin-top: clamp(28px, 4vw, 56px); aspect-ratio: 9 / 5; border-radius: var(--r-lg); overflow: hidden; background: #efe2d1; }
+.story-photo { margin-top: clamp(28px, calc(4 * var(--vw)), 56px); aspect-ratio: 9 / 5; border-radius: var(--r-lg); overflow: hidden; background: #efe2d1; }
 .story-photo img { display: block; width: 100%; height: 100%; object-fit: cover; animation: settle 1.8s var(--out) backwards; }
-.story-text { max-width: 27em; margin: clamp(44px, 6vw, 90px) auto 0; font-size: clamp(1.3125rem, 2.1vw, 1.75rem); font-weight: 550; letter-spacing: -.018em; line-height: 1.42; }
+.story-text { max-width: 27em; margin: clamp(44px, calc(6 * var(--vw)), 90px) auto 0; font-size: clamp(1.3125rem, calc(2.1 * var(--vw)), 1.75rem); font-weight: 550; letter-spacing: -.018em; line-height: 1.42; }
 .story-text p + p { margin-top: 1em; }
 .story-text .btn { margin-top: 1.5em; letter-spacing: 0; line-height: 1.2; }
 
-.faq { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 24px clamp(32px, 6vw, 100px); padding-top: clamp(90px, 11vw, 170px); }
+.faq { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 24px clamp(32px, calc(6 * var(--vw)), 100px); padding-top: clamp(90px, calc(11 * var(--vw)), 170px); }
 .faq details { border-bottom: 1px solid var(--hair); }
 .faq summary { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 21px 2px; font-size: 1.3125rem; font-weight: 700; letter-spacing: -.018em; cursor: pointer; list-style: none; }
 .faq summary::-webkit-details-marker { display: none; }
@@ -19,19 +19,19 @@ details[open] > summary i::after { transform: none !important; }
 .faq-more { margin-top: 26px; color: var(--soft); }
 .faq-more a { color: var(--ink); font-weight: 650; text-underline-offset: 4px; }
 
-.maker { padding-top: clamp(80px, 9vw, 140px); }
-.maker-card { padding: clamp(34px, 5.5vw, 84px); background: var(--mist); border-radius: var(--r-lg); }
+.maker { padding-top: clamp(80px, calc(9 * var(--vw)), 140px); }
+.maker-card { padding: clamp(34px, calc(5.5 * var(--vw)), 84px); background: var(--mist); border-radius: var(--r-lg); }
 .maker-card .title { max-width: 12em; }
-.maker-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: clamp(24px, 3vw, 40px); }
+.maker-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: clamp(24px, calc(3 * var(--vw)), 40px); }
 .maker-links .btn { background: #fff; }
 .maker-links .icon { width: 21px; height: 21px; }
 
-.lost { display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--nav) + 5vh); text-align: center; }
-.lost-cat { width: min(330px, 74vw); margin-bottom: 26px; }
+.lost { display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--nav) + calc(5 * var(--svh))); text-align: center; }
+.lost-cat { width: min(330px, calc(74 * var(--vw))); margin-bottom: 26px; }
 .lost-cat .art { display: block; }
 .lost-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 28px; }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-device-width: 600px) and (min-width: 900px) and (orientation: portrait) {
   .story-photo { aspect-ratio: 1; border-radius: 26px; }
   .story-photo img { object-position: 46% 50%; }
   .faq { grid-template-columns: minmax(0, 1fr); }

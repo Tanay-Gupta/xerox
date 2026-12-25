@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { pageWidth } from '@/lib/screen';
 
 const FRAMES = 72;
 const STEPS = [
@@ -29,7 +30,7 @@ export default function Film({ children }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     const list = listRef.current;
-    const small = window.innerWidth <= 860;
+    const small = pageWidth() <= 860;
     const plain = window.matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData || !window.createImageBitmap;
     setStill(plain);
 

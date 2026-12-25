@@ -6,6 +6,9 @@
  * destroy() removes window/document listeners and timers.
  */
 import * as api from '@/lib/api';
+import { mountDoodle } from '@/lib/doodle';
+
+const STARTER_DOODLE_NAME = 'little studio cat';
 
 export function mountStudio(opts = {}) {
     const cleanups = [];
@@ -124,7 +127,8 @@ export function mountStudio(opts = {}) {
 
       // Photo mode state
       photoImg: null,
-      photoCaption: 'afternoon sunbeam!',
+      photoPicked: false,      // until then the preview shows a sample as an example
+      photoCaption: '',
       photoFrameColor: '#FFFFFF',
       photoRotate: 0,
       photoZoom: 100,
@@ -146,10 +150,7 @@ export function mountStudio(opts = {}) {
       poemOrnament: 'whiskers',
 
       // Doodle mode state
-      doodleTool: 'pen',
-      doodleCaption: 'little studio cat',
-      doodleHasInk: false,
-      doodleHistory: [],
+      doodleCaption: STARTER_DOODLE_NAME,
 
       // Template mode state
       selectedTemplateId: 'little-reminder',
@@ -517,8 +518,9 @@ export function mountStudio(opts = {}) {
         const capPx = Math.round(W * 0.066);
         const capLineH = Math.round(capPx * 1.1);
         ctx.font = '700 ' + capPx + 'px "Caveat", cursive';
-        const capLines = state.photoCaption.trim()
-          ? clampLines(ctx, wrapCanvasLines(ctx, state.photoCaption.trim(), innerW - 10 * S), 2, innerW - 10 * S)
+        const caption = state.photoCaption.trim() || (state.photoPicked ? '' : SAMPLE_PHOTOS[0].caption);
+        const capLines = caption
+          ? clampLines(ctx, wrapCanvasLines(ctx, caption, innerW - 10 * S), 2, innerW - 10 * S)
           : [];
         const capBlock = capLines.length ? 18 * S + capLines.length * capLineH : 10 * S;
         const H = Math.round(pad + photoSize + capBlock + footerSpace + 14 * S);
@@ -549,7 +551,7 @@ export function mountStudio(opts = {}) {
 
         drawThermalFooter(ctx, W, H - footerSpace + 6 * S);
         enforceTrue2Bit(ctx, W, H);
-        a11yLabel = 'Photo print preview' + (state.photoCaption.trim() ? ', captioned ' + state.photoCaption.trim() : '');
+        a11yLabel = 'Photo print preview' + (caption ? ', captioned ' + caption : '');
 
         // Also update Creative Polaroid Preview
         creativeCanvas.width = 384;
@@ -557,7 +559,7 @@ export function mountStudio(opts = {}) {
         const cctx = creativeCanvas.getContext('2d');
         drawCroppedPhoto(cctx, state.photoImg, 0, 0, 384);
         creativeCard.style.backgroundColor = state.photoFrameColor;
-        $('#creativePolaroidCaption').textContent = state.photoCaption || ' ';
+        $('#creativePolaroidCaption').textContent = caption || ' ';
       } else if (state.studioMode === 'quote') {
         const fontSize = state.quoteFont === 'hand' ? Math.round(W * 0.072) : Math.round(W * 0.052);
         const fontMap = {
@@ -646,7 +648,6 @@ export function mountStudio(opts = {}) {
         a11yLabel = 'Poem print preview, titled ' + title;
         mirrorThermalToPolaroidCard(thermalCanvas, creativeCanvas, creativeCard, state.poemTitle || 'a tiny poem');
       } else if (state.studioMode === 'doodle') {
-        const doodleSrc = $('#doodleCanvas');
         const boxSize = innerW;
         const capPx = Math.round(W * 0.06);
         const capLineH = Math.round(capPx * 1.1);
@@ -660,7 +661,7 @@ export function mountStudio(opts = {}) {
         ctx.fillRect(0, 0, W, H);
 
         ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(doodleSrc, pad, pad, boxSize, boxSize);
+        ctx.drawImage(doodle.canvas, pad, pad, boxSize, boxSize);
         ctx.strokeStyle = '#151515';
         ctx.lineWidth = Math.round(2 * S);
         ctx.strokeRect(pad, pad, boxSize, boxSize);
@@ -748,204 +749,23 @@ export function mountStudio(opts = {}) {
     }
 
     /* =========================================================================
-       7. DOODLE CANVAS INTERACTIONS
+       7. DOODLE PAD (see doodle.js)
     ========================================================================= */
-    const doodleCanvas = $('#doodleCanvas');
-    // willReadFrequently: undo history and ink detection read pixels often
-    const doodleCtx = doodleCanvas.getContext('2d', { willReadFrequently: true });
-    let isDrawing = false;
-    let lastPt = null;
-    let activePointerId = null;
-
-    function initDoodleCanvas() {
-      doodleCtx.fillStyle = '#FFFFFF';
-      doodleCtx.fillRect(0, 0, doodleCanvas.width, doodleCanvas.height);
-      // Draw a charming tiny starter cat doodle so it isn't blank on first visit
-      drawCuteStarterCat(doodleCtx, 180, 175, 1.15);
-      pushDoodleHistory();
-    }
-
-    function drawCuteStarterCat(ctx, cx, cy, s) {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(s, s);
-      ctx.strokeStyle = '#151515';
-      ctx.fillStyle = '#151515';
-      ctx.lineWidth = 4;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      // Head + ears
-      ctx.beginPath();
-      ctx.moveTo(-48, -10);
-      ctx.lineTo(-42, -62);
-      ctx.lineTo(-14, -36);
-      ctx.lineTo(14, -36);
-      ctx.lineTo(42, -62);
-      ctx.lineTo(48, -10);
-      ctx.quadraticCurveTo(50, 46, 0, 46);
-      ctx.quadraticCurveTo(-50, 46, -48, -10);
-      ctx.stroke();
-
-      // Eyes
-      ctx.beginPath();
-      ctx.arc(-18, -2, 4.5, 0, Math.PI * 2);
-      ctx.arc(18, -2, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Mouth
-      ctx.beginPath();
-      ctx.moveTo(-10, 12);
-      ctx.quadraticCurveTo(-5, 20, 0, 12);
-      ctx.quadraticCurveTo(5, 20, 10, 12);
-      ctx.stroke();
-
-      // Whiskers
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-66, 2); ctx.lineTo(-40, 6);
-      ctx.moveTo(-66, 14); ctx.lineTo(-40, 14);
-      ctx.moveTo(66, 2); ctx.lineTo(40, 6);
-      ctx.moveTo(66, 14); ctx.lineTo(40, 14);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // True if any pixel is darker than paper-white (eraser strokes don't count as ink)
-    function canvasHasInk(imgData) {
-      const d = imgData.data;
-      for (let i = 0; i < d.length; i += 16) {
-        if (d[i] < 200) return true;
-      }
-      return false;
-    }
-
-    function pushDoodleHistory() {
-      const snap = doodleCtx.getImageData(0, 0, doodleCanvas.width, doodleCanvas.height);
-      state.doodleHistory.push(snap);
-      while (state.doodleHistory.length > 20) state.doodleHistory.shift();
-      state.doodleHasInk = canvasHasInk(snap);
-      $('#doodleUndoBtn').disabled = state.doodleHistory.length <= 1;
-    }
-
-    function getCanvasPos(e) {
-      const rect = doodleCanvas.getBoundingClientRect();
-      return {
-        x: ((e.clientX - rect.left) / rect.width) * doodleCanvas.width,
-        y: ((e.clientY - rect.top) / rect.height) * doodleCanvas.height
-      };
-    }
-
-    doodleCanvas.addEventListener('pointerdown', (e) => {
-      // Ignore right/middle clicks and extra fingers while a stroke is in progress
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if (isDrawing) return;
-      e.preventDefault();
-      isDrawing = true;
-      activePointerId = e.pointerId;
-      try { doodleCanvas.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
-      lastPt = getCanvasPos(e);
-      drawStroke(lastPt, lastPt);
-    });
-
-    doodleCanvas.addEventListener('pointermove', (e) => {
-      if (!isDrawing || e.pointerId !== activePointerId) return;
-      // Use coalesced events for smoother lines on fast mouse/stylus movement
-      const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
-      (events.length ? events : [e]).forEach((ev) => {
-        const pt = getCanvasPos(ev);
-        drawStroke(lastPt, pt);
-        lastPt = pt;
-      });
-    });
-
-    function finishStroke(e) {
-      if (!isDrawing || (e && e.pointerId !== activePointerId)) return;
-      isDrawing = false;
-      lastPt = null;
-      activePointerId = null;
-      pushDoodleHistory();
-      hideValidation();
-      schedulePreview();
-    }
-
-    doodleCanvas.addEventListener('pointerup', finishStroke);
-    doodleCanvas.addEventListener('pointercancel', finishStroke);
-    doodleCanvas.addEventListener('lostpointercapture', finishStroke);
-    // Stop long-press context menus on touch devices while drawing
-    doodleCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
-
-    function drawStroke(from, to) {
-      doodleCtx.save();
-      doodleCtx.lineCap = 'round';
-      doodleCtx.lineJoin = 'round';
-      if (state.doodleTool === 'eraser') {
-        doodleCtx.strokeStyle = '#FFFFFF';
-        doodleCtx.lineWidth = 18;
-      } else if (state.doodleTool === 'marker') {
-        doodleCtx.strokeStyle = '#151515';
-        doodleCtx.lineWidth = 10;
-      } else if (state.doodleTool === 'stipple') {
-        // Space dots evenly along the path so fast strokes don't leave gaps
-        doodleCtx.fillStyle = '#151515';
-        const dist = Math.hypot(to.x - from.x, to.y - from.y);
-        const steps = Math.max(1, Math.floor(dist / 9));
-        for (let i = 0; i <= steps; i++) {
-          const t = steps === 0 ? 1 : i / steps;
-          doodleCtx.beginPath();
-          doodleCtx.arc(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, 3, 0, Math.PI * 2);
-          doodleCtx.fill();
+    const doodle = mountDoodle({
+      root: $('#pane-doodle'),
+      calm: prefersReducedMotion,
+      onChange: () => { hideValidation(); schedulePreview(); },
+      onClear: () => {
+        // The name belonged to the cat that was on the paper
+        if (state.doodleCaption === STARTER_DOODLE_NAME) {
+          state.doodleCaption = '';
+          $('#doodleCaptionInput').value = '';
+          updateCounters();
         }
-        doodleCtx.restore();
-        return;
-      } else {
-        doodleCtx.strokeStyle = '#151515';
-        doodleCtx.lineWidth = 3.5;
+        showToast('Cleared. Undo brings it back.');
       }
-      doodleCtx.beginPath();
-      doodleCtx.moveTo(from.x, from.y);
-      doodleCtx.lineTo(to.x, to.y);
-      doodleCtx.stroke();
-      doodleCtx.restore();
-    }
-
-    function stampOnDoodle(kind) {
-      const rx = 70 + Math.random() * 220;
-      const ry = 70 + Math.random() * 220;
-      if (kind === 'cat') {
-        drawCuteStarterCat(doodleCtx, rx, ry, 0.55);
-      } else if (kind === 'paw') {
-        doodleCtx.save();
-        doodleCtx.fillStyle = '#151515';
-        doodleCtx.beginPath();
-        doodleCtx.ellipse(rx, ry + 8, 12, 9, 0, 0, Math.PI * 2);
-        doodleCtx.fill();
-        [[-12, -6], [-4, -12], [5, -12], [13, -6]].forEach(([dx, dy]) => {
-          doodleCtx.beginPath();
-          doodleCtx.arc(rx + dx, ry + dy, 4.2, 0, Math.PI * 2);
-          doodleCtx.fill();
-        });
-        doodleCtx.restore();
-      } else if (kind === 'star') {
-        doodleCtx.save();
-        doodleCtx.translate(rx, ry);
-        doodleCtx.strokeStyle = '#151515';
-        doodleCtx.lineWidth = 3;
-        doodleCtx.beginPath();
-        for (let i = 0; i < 8; i++) {
-          const r = i % 2 === 0 ? 18 : 7;
-          const a = (i * Math.PI) / 4;
-          if (i === 0) doodleCtx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-          else doodleCtx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-        }
-        doodleCtx.closePath();
-        doodleCtx.stroke();
-        doodleCtx.restore();
-      }
-      pushDoodleHistory();
-      hideValidation();
-      schedulePreview();
-    }
+    });
+    cleanups.push(doodle.destroy);
 
     /* =========================================================================
        8. STUDIO MODE SWITCHING & VALIDATION
@@ -1022,8 +842,8 @@ export function mountStudio(opts = {}) {
     function validateCurrentCreation() {
       hideValidation();
       if (state.studioMode === 'photo') {
-        if (!state.photoImg) {
-          showValidation('Pick a photo first, or try one of the samples.', $('#photoDropzone'));
+        if (!state.photoPicked) {
+          showValidation('Choose a photo first, or try one of mine.', $('#photoDropzone'));
           return false;
         }
       } else if (state.studioMode === 'quote') {
@@ -1041,9 +861,9 @@ export function mountStudio(opts = {}) {
           return false;
         }
       } else if (state.studioMode === 'doodle') {
-        if (!state.doodleHasInk) {
-          showValidation('Draw something first, or stamp a cat.');
-          $('[data-stamp-draw="cat"]').focus();
+        if (!doodle.hasInk()) {
+          showValidation('The paper is still empty. Draw something, or put a stamp on it.');
+          doodle.canvas.focus();
           return false;
         }
       } else if (state.studioMode === 'template') {
@@ -1076,6 +896,7 @@ export function mountStudio(opts = {}) {
 
     async function openSubmissionFlow() {
       if (isOpeningSubmit || isSubmitting) return;
+      doodle.settle();
       if (!validateCurrentCreation()) return;
 
       const openBtn = $('#openSubmitBtn');
@@ -1255,10 +1076,39 @@ export function mountStudio(opts = {}) {
       updateCounters();
     }
 
+    /** The big "Choose a photo" area shows the photo that's in the print, so it's clear what was picked. */
+    let ownPhotoUrl = '';
+    function showPicked(src, isOwn) {
+      if (ownPhotoUrl && ownPhotoUrl !== src) URL.revokeObjectURL(ownPhotoUrl);
+      ownPhotoUrl = isOwn ? src : '';
+      state.photoPicked = true;
+      $('#dropzonePhoto').src = src;
+      $('#dropzonePhoto').hidden = false;
+      $('#photoDropzone').classList.add('has-photo');
+      $('#photoDropzone').setAttribute('aria-label', 'Change photo');
+      $('#dropzoneLabel').textContent = 'Change photo';
+      $('#dropzoneHint').textContent = isOwn ? 'This one gets printed.' : 'You picked one of mine. Yours works too.';
+      $('#exampleTag').hidden = true;
+    }
+    cleanups.push(() => { if (ownPhotoUrl) URL.revokeObjectURL(ownPhotoUrl); });
+
+    /** Before anything is picked, the preview shows what a print looks like. */
+    function showExample() {
+      const token = photoLoadToken;
+      const img = new Image();
+      img.onload = () => {
+        if (token !== photoLoadToken) return;
+        state.photoImg = img;
+        schedulePreview();
+      };
+      img.src = SAMPLE_PHOTOS[0].src;
+    }
+
     function loadSamplePhoto(index) {
       const token = ++photoLoadToken;
       setCaptionIfUntouched(SAMPLE_PHOTOS[index].caption);
       setPressed($$('.sample-thumb-btn'), $$('.sample-thumb-btn').find((btn) => Number(btn.dataset.sample) === index));
+      showPicked(SAMPLE_PHOTOS[index].src, false);
       const img = new Image();
       img.onload = () => {
         if (token !== photoLoadToken) return;
@@ -1283,8 +1133,8 @@ export function mountStudio(opts = {}) {
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
-        URL.revokeObjectURL(url); // free the blob as soon as it's decoded
-        if (token !== photoLoadToken) return;
+        if (token !== photoLoadToken) { URL.revokeObjectURL(url); return; }
+        showPicked(url, true);
         state.photoImg = toWorkingImage(img);
         setPressed($$('.sample-thumb-btn'), null);
         setCaptionIfUntouched('');
@@ -1569,35 +1419,6 @@ export function mountStudio(opts = {}) {
       });
 
       // Doodle controls
-      const toolButtons = $$('[data-tool]');
-      toolButtons.forEach((btn) => {
-        btn.setAttribute('aria-pressed', String(btn.dataset.tool === state.doodleTool));
-        btn.addEventListener('click', () => {
-          state.doodleTool = btn.dataset.tool;
-          setPressed(toolButtons, btn);
-        });
-      });
-      $$('[data-stamp-draw]').forEach((btn) => {
-        btn.addEventListener('click', () => stampOnDoodle(btn.dataset.stampDraw));
-      });
-      $('#doodleUndoBtn').addEventListener('click', () => {
-        if (state.doodleHistory.length > 1) {
-          state.doodleHistory.pop();
-          const prev = state.doodleHistory[state.doodleHistory.length - 1];
-          doodleCtx.putImageData(prev, 0, 0);
-          state.doodleHasInk = canvasHasInk(prev);
-          $('#doodleUndoBtn').disabled = state.doodleHistory.length <= 1;
-          schedulePreview();
-        }
-      });
-      $('#doodleClearBtn').addEventListener('click', () => {
-        if (!state.doodleHasInk) return;
-        doodleCtx.fillStyle = '#FFFFFF';
-        doodleCtx.fillRect(0, 0, doodleCanvas.width, doodleCanvas.height);
-        pushDoodleHistory();
-        schedulePreview();
-        showToast('Cleared. Undo brings it back.');
-      });
       bindTextField('#doodleCaptionInput', 'doodleCaption');
 
       // Template controls
@@ -1659,10 +1480,9 @@ export function mountStudio(opts = {}) {
 
     populatePresets();
     loadTemplateById('little-reminder');
-    initDoodleCanvas();
     bindEvents();
     updateCounters();
-    loadSamplePhoto(0);
+    showExample();
     if (opts.initialText) {
       state.quoteText = opts.initialText;
       state.quoteAuthor = '';
@@ -1680,7 +1500,7 @@ export function mountStudio(opts = {}) {
     // some of these. Ask for them by name, then draw again.
     if (document.fonts && document.fonts.load) {
       Promise.all(['700 20px "Caveat"', '700 20px "Space Grotesk"', '500 20px "JetBrains Mono"', '700 20px "JetBrains Mono"'].map((f) => document.fonts.load(f)))
-        .then(() => { if (!destroyed) renderLivePreview(); })
+        .then(() => { if (!destroyed) { doodle.redraw(); schedulePreview(); } })
         .catch(() => {});
     }
 
